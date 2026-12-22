@@ -1,0 +1,41 @@
+{
+  "name": "Looktrough",
+  "short_name": "Looktrough",
+  "description": "Patrimoine et transparence, en lecture seule",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#071722",
+  "theme_color": "#071722",
+  "lang": "fr",
+  "icons": [
+    {
+      "src": "icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icone-512-masquable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icone.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "id": "./",
+  "display_override": [
+    "standalone"
+  ]
+}

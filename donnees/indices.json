@@ -1,0 +1,1130 @@
+{
+  "_lisez_moi": "Registre des indices. Chaque entree decrit UN indice de reference. 'motifs' = expressions reconnues dans le nom de l'ETF (regex, avec un poids). 'exclusions' = si l'un de ces motifs apparait, l'indice est ecarte (ex: 'Equal Weight' interdit de matcher le S&P 500 classique). 'source' = d'ou vient la composition reelle. 'proxy_yahoo' = ETF servant a recuperer secteurs/pays quand l'ETF de l'utilisateur n'expose rien (cas Amundi/BNP). 'tickers_indice' = codes Yahoo designant l'indice lui-meme (^GSPC pour le S&P 500) : ils permettent de reconnaitre une saisie d'indice sans passer par l'analyse du nom.",
+  "indices": [
+    {
+      "id": "SP500",
+      "nom": "S&P 500",
+      "tickers_indice": [
+        "^GSPC",
+        "^SP500TR",
+        "^SPX"
+      ],
+      "famille": "Actions US - Grandes capitalisations",
+      "region": "Etats-Unis",
+      "devise_indice": "USD",
+      "composants": 503,
+      "motifs": [
+        [
+          "S ?& ?P ?500",
+          10
+        ],
+        [
+          "\\bSP500\\b",
+          10
+        ],
+        [
+          "\\bSPX\\b",
+          8
+        ],
+        [
+          "STANDARD AND POORS 500",
+          10
+        ]
+      ],
+      "exclusions": [
+        "EQUAL ?WEIGHT",
+        "EQUIPOND",
+        "\\bESG\\b",
+        "\\bSRI\\b",
+        "SCREENED",
+        "PARIS ?ALIGNED",
+        "\\bGROWTH\\b",
+        "\\bVALUE\\b",
+        "\\bMOMENTUM\\b",
+        "\\bQUALITY\\b",
+        "MINIMUM ?VOL",
+        "DIVIDEND",
+        "SECTOR",
+        "TECHNOLOGY",
+        "HEALTH ?CARE",
+        "FINANCIAL",
+        "ENERGY",
+        "\\bBUFFER\\b",
+        "COVERED ?CALL",
+        "\\b[23]X\\b",
+        "LEVERAGE",
+        "DAILY ?SHORT",
+        "\\bBEAR\\b",
+        "\\bVIX\\b",
+        "EQUAL"
+      ],
+      "source": {
+        "type": "ssga",
+        "ticker": "spy"
+      },
+      "proxy_yahoo": "SPY"
+    },
+    {
+      "id": "SP500_EW",
+      "nom": "S&P 500 Equal Weight",
+      "famille": "Actions US - Equiponderé",
+      "region": "Etats-Unis",
+      "devise_indice": "USD",
+      "composants": 503,
+      "motifs": [
+        [
+          "S ?& ?P ?500.*EQUAL ?WEIGHT",
+          14
+        ],
+        [
+          "EQUAL ?WEIGHT.*S ?& ?P ?500",
+          14
+        ],
+        [
+          "S ?& ?P ?500.*EQUIPOND",
+          14
+        ]
+      ],
+      "exclusions": [
+        "\\bESG\\b",
+        "SECTOR"
+      ],
+      "source": {
+        "type": "derive",
+        "depuis": "SP500",
+        "methode": "equiponderation"
+      },
+      "proxy_yahoo": "RSP"
+    },
+    {
+      "id": "NASDAQ100",
+      "nom": "Nasdaq-100",
+      "tickers_indice": [
+        "^NDX"
+      ],
+      "famille": "Actions US - Technologie / Croissance",
+      "region": "Etats-Unis",
+      "devise_indice": "USD",
+      "composants": 101,
+      "motifs": [
+        [
+          "NASDAQ ?-? ?100",
+          12
+        ],
+        [
+          "\\bNDX\\b",
+          8
+        ],
+        [
+          "NASDAQ100",
+          12
+        ]
+      ],
+      "exclusions": [
+        "EQUAL ?WEIGHT",
+        "\\bESG\\b",
+        "COVERED ?CALL",
+        "\\b[23]X\\b",
+        "LEVERAGE",
+        "\\bSHORT\\b",
+        "\\bBEAR\\b"
+      ],
+      "source": {
+        "type": "yahoo_top10",
+        "ticker": "QQQ",
+        "note": "Wikipedia ne publie plus la liste des composants du Nasdaq-100 et aucune source gratuite ne donne sa composition intégrale. On se limite donc au top 10 de QQQ (environ 50 % de l'indice), le reste étant regroupé dans un poste « reste de l'indice »."
+      },
+      "proxy_yahoo": "QQQ"
+    },
+    {
+      "id": "DOW30",
+      "nom": "Dow Jones Industrial Average",
+      "tickers_indice": [
+        "^DJI"
+      ],
+      "famille": "Actions US - Grandes capitalisations",
+      "region": "Etats-Unis",
+      "devise_indice": "USD",
+      "composants": 30,
+      "motifs": [
+        [
+          "DOW ?JONES ?INDUSTRIAL",
+          12
+        ],
+        [
+          "\\bDJIA\\b",
+          10
+        ],
+        [
+          "DOW ?30",
+          10
+        ]
+      ],
+      "exclusions": [
+        "\\b[23]X\\b",
+        "LEVERAGE"
+      ],
+      "source": {
+        "type": "ssga",
+        "ticker": "dia"
+      },
+      "proxy_yahoo": "DIA"
+    },
+    {
+      "id": "SP_MIDCAP400",
+      "nom": "S&P MidCap 400",
+      "tickers_indice": [
+        "^MID"
+      ],
+      "famille": "Actions US - Moyennes capitalisations",
+      "region": "Etats-Unis",
+      "devise_indice": "USD",
+      "composants": 400,
+      "motifs": [
+        [
+          "S ?& ?P ?(MID ?CAP ?)?400",
+          12
+        ],
+        [
+          "MID ?CAP ?400",
+          10
+        ]
+      ],
+      "exclusions": [
+        "\\bESG\\b",
+        "GROWTH",
+        "VALUE"
+      ],
+      "source": {
+        "type": "ssga",
+        "ticker": "mdy"
+      },
+      "proxy_yahoo": "MDY"
+    },
+    {
+      "id": "US_TOTAL_MARKET",
+      "nom": "Marché actions US total",
+      "tickers_indice": [
+        "^IXIC",
+        "^NYA"
+      ],
+      "famille": "Actions US - Marché total",
+      "region": "Etats-Unis",
+      "devise_indice": "USD",
+      "composants": 1600,
+      "motifs": [
+        [
+          "TOTAL ?(STOCK ?)?MARKET",
+          10
+        ],
+        [
+          "CRSP ?US ?TOTAL",
+          12
+        ],
+        [
+          "RUSSELL ?3000",
+          10
+        ],
+        [
+          "MSCI ?USA\\b",
+          9
+        ],
+        [
+          "\\bUS ?EQUITY ?INDEX\\b",
+          6
+        ]
+      ],
+      "exclusions": [
+        "\\bESG\\b",
+        "\\bSRI\\b",
+        "SCREENED",
+        "SMALL",
+        "GROWTH",
+        "VALUE",
+        "WORLD",
+        "EX ?-? ?US"
+      ],
+      "source": {
+        "type": "ssga",
+        "ticker": "sptm"
+      },
+      "proxy_yahoo": "SPTM"
+    },
+    {
+      "id": "RUSSELL2000",
+      "nom": "Russell 2000",
+      "tickers_indice": [
+        "^RUT"
+      ],
+      "famille": "Actions US - Petites capitalisations",
+      "region": "Etats-Unis",
+      "devise_indice": "USD",
+      "composants": 2000,
+      "motifs": [
+        [
+          "RUSSELL ?2000",
+          12
+        ],
+        [
+          "\\bRUT\\b",
+          6
+        ],
+        [
+          "US ?SMALL ?CAP",
+          8
+        ]
+      ],
+      "exclusions": [
+        "GROWTH",
+        "VALUE",
+        "\\bESG\\b",
+        "\\b[23]X\\b"
+      ],
+      "source": {
+        "type": "yahoo_top10",
+        "ticker": "IWM"
+      },
+      "proxy_yahoo": "IWM"
+    },
+    {
+      "id": "MSCI_WORLD",
+      "nom": "MSCI World (pays développés)",
+      "tickers_indice": [
+        "^990100-USD-STRD"
+      ],
+      "famille": "Actions monde développé",
+      "region": "Monde développé",
+      "devise_indice": "USD",
+      "composants": 1400,
+      "motifs": [
+        [
+          "MSCI ?WORLD",
+          12
+        ],
+        [
+          "\\bWORLD\\b",
+          4
+        ],
+        [
+          "MONDE",
+          4
+        ],
+        [
+          "FTSE ?DEVELOPED",
+          9
+        ]
+      ],
+      "exclusions": [
+        "\\bSRI\\b",
+        "\\bESG\\b",
+        "SCREENED",
+        "PARIS ?ALIGNED",
+        "\\bEX ?-? ?",
+        "SMALL ?CAP",
+        "MOMENTUM",
+        "QUALITY",
+        "MINIMUM ?VOL",
+        "\\bVALUE\\b",
+        "\\bGROWTH\\b",
+        "HIGH ?DIVIDEND",
+        "EMERGING",
+        "ALL ?COUNTRY",
+        "\\bACWI\\b",
+        "EQUAL ?WEIGHT",
+        "\\b[23]X\\b"
+      ],
+      "source": {
+        "type": "composite",
+        "parties": [
+          [
+            "US_TOTAL_MARKET",
+            0.715
+          ],
+          [
+            "WORLD_EX_US",
+            0.285
+          ]
+        ],
+        "note": "MSCI World reconstitué : ~71,5% Etats-Unis + ~28,5% autres pays développés (répartition MSCI de référence, à ajuster dans ce fichier si besoin)."
+      },
+      "proxy_yahoo": "URTH"
+    },
+    {
+      "id": "WORLD_EX_US",
+      "nom": "Monde développé hors États-Unis",
+      "famille": "Actions internationales développées",
+      "region": "Monde développé hors US",
+      "devise_indice": "USD",
+      "composants": 2500,
+      "motifs": [
+        [
+          "WORLD ?EX ?-? ?US",
+          12
+        ],
+        [
+          "EAFE",
+          10
+        ],
+        [
+          "DEVELOPED ?EX ?-? ?US",
+          12
+        ],
+        [
+          "INTERNATIONAL ?DEVELOPED",
+          9
+        ]
+      ],
+      "exclusions": [
+        "\\bESG\\b",
+        "SMALL ?CAP",
+        "EMERGING"
+      ],
+      "source": {
+        "type": "ssga",
+        "ticker": "spdw"
+      },
+      "proxy_yahoo": "SPDW"
+    },
+    {
+      "id": "MSCI_ACWI",
+      "nom": "MSCI ACWI (monde entier, dev. + émergents)",
+      "famille": "Actions monde entier",
+      "region": "Monde",
+      "devise_indice": "USD",
+      "composants": 3000,
+      "motifs": [
+        [
+          "\\bACWI\\b",
+          12
+        ],
+        [
+          "ALL ?COUNTRY ?WORLD",
+          12
+        ],
+        [
+          "FTSE ?ALL ?-? ?WORLD",
+          11
+        ],
+        [
+          "GLOBAL ?STOCK ?MARKET",
+          9
+        ]
+      ],
+      "exclusions": [
+        "\\bESG\\b",
+        "\\bSRI\\b",
+        "SCREENED",
+        "\\bEX ?-? ?US",
+        "SMALL ?CAP"
+      ],
+      "source": {
+        "type": "ssga",
+        "ticker": "spgm"
+      },
+      "proxy_yahoo": "ACWI"
+    },
+    {
+      "id": "MSCI_EM",
+      "nom": "MSCI Marchés Émergents",
+      "famille": "Actions émergentes",
+      "region": "Émergents",
+      "devise_indice": "USD",
+      "composants": 3000,
+      "motifs": [
+        [
+          "EMERGING ?MARKETS?",
+          12
+        ],
+        [
+          "\\bEMERGENTS?\\b",
+          11
+        ],
+        [
+          "\\bMSCI ?EM\\b",
+          12
+        ],
+        [
+          "PAYS ?EMERGENTS",
+          12
+        ]
+      ],
+      "exclusions": [
+        "\\bESG\\b",
+        "\\bSRI\\b",
+        "SCREENED",
+        "EX ?-? ?CHINA",
+        "SMALL ?CAP",
+        "ASIA",
+        "LATIN"
+      ],
+      "source": {
+        "type": "ssga",
+        "ticker": "spem"
+      },
+      "proxy_yahoo": "EEM"
+    },
+    {
+      "id": "MSCI_EUROPE",
+      "nom": "MSCI Europe",
+      "famille": "Actions européennes",
+      "region": "Europe",
+      "devise_indice": "EUR",
+      "composants": 400,
+      "motifs": [
+        [
+          "MSCI ?EUROPE",
+          12
+        ],
+        [
+          "\\bEUROPE\\b",
+          5
+        ]
+      ],
+      "exclusions": [
+        "\\bESG\\b",
+        "\\bSRI\\b",
+        "SCREENED",
+        "SMALL ?CAP",
+        "EX ?-? ?UK",
+        "EASTERN",
+        "EMERGING",
+        "EURO ?STOXX ?50",
+        "\\bSECTOR\\b",
+        "STOXX ?(EUROPE ?)?600",
+        "PARIS ?ALIGNED",
+        "CLIMATE",
+        "\\bCLIMAT\\b",
+        "TRANSITION",
+        "NET ?ZERO"
+      ],
+      "source": {
+        "type": "ssga",
+        "ticker": "speu"
+      },
+      "proxy_yahoo": "IEUR"
+    },
+    {
+      "id": "STOXX600",
+      "nom": "STOXX Europe 600",
+      "tickers_indice": [
+        "^STOXX"
+      ],
+      "famille": "Actions européennes",
+      "region": "Europe",
+      "devise_indice": "EUR",
+      "composants": 600,
+      "approximation": true,
+      "motifs": [
+        [
+          "STOXX ?EUROPE ?600",
+          14
+        ],
+        [
+          "STOXX ?600",
+          12
+        ]
+      ],
+      "exclusions": [
+        "\\bESG\\b",
+        "\\bSRI\\b",
+        "SCREENED",
+        "PARIS ?ALIGNED",
+        "CLIMATE",
+        "SMALL ?CAP",
+        "EX ?-? ?UK",
+        "\\bSECTOR\\b",
+        "OPTIMI[SZ]ED",
+        "EQUAL"
+      ],
+      "source": {
+        "type": "derive",
+        "depuis": "MSCI_EUROPE",
+        "methode": "identique",
+        "note": "Aucune composition du STOXX Europe 600 n'est publiée gratuitement sous une forme exploitable. La composition du MSCI Europe (environ 400 grandes et moyennes valeurs, mêmes pays) sert d'approximation : les grandes lignes et la répartition sectorielle sont proches, les petites valeurs du STOXX 600 manquent."
+      },
+      "proxy_yahoo": "EXSA.DE"
+    },
+    {
+      "id": "EUROSTOXX50",
+      "nom": "EURO STOXX 50",
+      "tickers_indice": [
+        "^STOXX50E",
+        "^SX5E"
+      ],
+      "famille": "Actions zone euro - Grandes capitalisations",
+      "region": "Zone euro",
+      "devise_indice": "EUR",
+      "composants": 50,
+      "motifs": [
+        [
+          "EURO ?STOXX ?50",
+          14
+        ],
+        [
+          "EUROSTOXX ?50",
+          14
+        ],
+        [
+          "\\bSX5E\\b",
+          10
+        ],
+        [
+          "ESTX ?50",
+          12
+        ]
+      ],
+      "exclusions": [
+        "\\bESG\\b",
+        "DIVIDEND",
+        "\\b[23]X\\b",
+        "LEVERAGE",
+        "\\bSHORT\\b",
+        "DAILY"
+      ],
+      "source": {
+        "type": "wikipedia",
+        "page": "EURO_STOXX_50",
+        "colonne_ticker": [
+          "Ticker",
+          "Symbol"
+        ],
+        "ponderation": "capitalisation"
+      },
+      "proxy_yahoo": "FEZ"
+    },
+    {
+      "id": "CAC40",
+      "nom": "CAC 40",
+      "tickers_indice": [
+        "^FCHI"
+      ],
+      "famille": "Actions France",
+      "region": "France",
+      "devise_indice": "EUR",
+      "composants": 40,
+      "motifs": [
+        [
+          "\\bCAC ?40\\b",
+          14
+        ],
+        [
+          "\\bPX1\\b",
+          8
+        ],
+        [
+          "\\bFCHI\\b",
+          8
+        ]
+      ],
+      "exclusions": [
+        "\\bESG\\b",
+        "\\b[23]X\\b",
+        "LEVERAGE",
+        "\\bSHORT\\b",
+        "DAILY",
+        "DIVIDEND",
+        "\\bMID\\b"
+      ],
+      "source": {
+        "type": "wikipedia",
+        "page": "CAC_40",
+        "colonne_ticker": [
+          "Ticker",
+          "Symbol"
+        ],
+        "ponderation": "capitalisation"
+      },
+      "proxy_yahoo": "EWQ"
+    },
+    {
+      "id": "DAX40",
+      "nom": "DAX 40",
+      "tickers_indice": [
+        "^GDAXI"
+      ],
+      "famille": "Actions Allemagne",
+      "region": "Allemagne",
+      "devise_indice": "EUR",
+      "composants": 40,
+      "motifs": [
+        [
+          "\\bDAX ?4?0?\\b",
+          12
+        ],
+        [
+          "\\bGDAXI\\b",
+          8
+        ]
+      ],
+      "exclusions": [
+        "\\bESG\\b",
+        "\\b[23]X\\b",
+        "LEVERAGE",
+        "\\bSHORT\\b",
+        "MDAX",
+        "SDAX",
+        "TECDAX",
+        "DIVIDEND"
+      ],
+      "source": {
+        "type": "wikipedia",
+        "page": "DAX",
+        "colonne_ticker": [
+          "Ticker",
+          "Symbol"
+        ],
+        "ponderation": "capitalisation"
+      },
+      "proxy_yahoo": "EWG"
+    },
+    {
+      "id": "FTSE100",
+      "nom": "FTSE 100",
+      "tickers_indice": [
+        "^FTSE"
+      ],
+      "famille": "Actions Royaume-Uni",
+      "region": "Royaume-Uni",
+      "devise_indice": "GBP",
+      "composants": 100,
+      "motifs": [
+        [
+          "FTSE ?100",
+          14
+        ],
+        [
+          "\\bUKX\\b",
+          8
+        ]
+      ],
+      "exclusions": [
+        "\\bESG\\b",
+        "\\b[23]X\\b",
+        "LEVERAGE",
+        "FTSE ?250"
+      ],
+      "source": {
+        "type": "yahoo_top10",
+        "ticker": "ISF.L"
+      },
+      "proxy_yahoo": "EWU"
+    },
+    {
+      "id": "NIKKEI225",
+      "nom": "Nikkei 225 / actions japonaises",
+      "tickers_indice": [
+        "^N225"
+      ],
+      "famille": "Actions Japon",
+      "region": "Japon",
+      "devise_indice": "JPY",
+      "composants": 225,
+      "motifs": [
+        [
+          "NIKKEI ?225",
+          14
+        ],
+        [
+          "\\bTOPIX\\b",
+          12
+        ],
+        [
+          "MSCI ?JAPAN",
+          12
+        ],
+        [
+          "\\bJAPON\\b",
+          8
+        ],
+        [
+          "\\bJAPAN\\b",
+          6
+        ]
+      ],
+      "exclusions": [
+        "\\bESG\\b",
+        "SMALL ?CAP",
+        "\\b[23]X\\b",
+        "HEDGED ?SHORT"
+      ],
+      "source": {
+        "type": "yahoo_top10",
+        "ticker": "EWJ"
+      },
+      "proxy_yahoo": "EWJ"
+    },
+    {
+      "id": "MSCI_CHINA",
+      "nom": "Actions Chine",
+      "famille": "Actions Chine",
+      "region": "Chine",
+      "devise_indice": "USD",
+      "composants": 700,
+      "motifs": [
+        [
+          "MSCI ?CHINA",
+          12
+        ],
+        [
+          "\\bCHINE\\b",
+          9
+        ],
+        [
+          "\\bCHINA\\b",
+          7
+        ],
+        [
+          "CSI ?300",
+          12
+        ],
+        [
+          "\\bHSCEI\\b",
+          10
+        ]
+      ],
+      "exclusions": [
+        "\\bESG\\b",
+        "EX ?-? ?CHINA",
+        "SMALL ?CAP",
+        "\\b[23]X\\b"
+      ],
+      "source": {
+        "type": "yahoo_top10",
+        "ticker": "MCHI"
+      },
+      "proxy_yahoo": "MCHI"
+    },
+    {
+      "id": "MSCI_INDIA",
+      "nom": "Actions Inde",
+      "famille": "Actions Inde",
+      "region": "Inde",
+      "devise_indice": "USD",
+      "composants": 130,
+      "motifs": [
+        [
+          "MSCI ?INDIA",
+          12
+        ],
+        [
+          "\\bINDE\\b",
+          9
+        ],
+        [
+          "\\bINDIA\\b",
+          7
+        ],
+        [
+          "NIFTY ?50",
+          12
+        ]
+      ],
+      "exclusions": [
+        "\\bESG\\b",
+        "SMALL ?CAP",
+        "\\b[23]X\\b"
+      ],
+      "source": {
+        "type": "yahoo_top10",
+        "ticker": "INDA"
+      },
+      "proxy_yahoo": "INDA"
+    },
+    {
+      "id": "MSCI_WORLD_SRI",
+      "nom": "MSCI World SRI / ESG filtré",
+      "famille": "Actions monde développé - filtre ESG",
+      "region": "Monde développé",
+      "devise_indice": "USD",
+      "composants": 400,
+      "motifs": [
+        [
+          "MSCI ?WORLD.*\\bSRI\\b",
+          15
+        ],
+        [
+          "MSCI ?WORLD.*\\bESG\\b",
+          14
+        ],
+        [
+          "WORLD.*SCREENED",
+          12
+        ],
+        [
+          "WORLD.*PARIS ?ALIGNED",
+          13
+        ],
+        [
+          "WORLD ?SOCIALLY ?RESPONSIBLE",
+          15
+        ]
+      ],
+      "exclusions": [
+        "EMERGING",
+        "\\bEX ?-? ?US\\b"
+      ],
+      "source": {
+        "type": "yahoo_top10",
+        "ticker": "IWDS.L"
+      },
+      "proxy_yahoo": "IWDS.L"
+    },
+    {
+      "id": "MSCI_WORLD_SMALL",
+      "nom": "MSCI World Small Cap",
+      "famille": "Actions monde développé - Petites capitalisations",
+      "region": "Monde développé",
+      "devise_indice": "USD",
+      "composants": 3900,
+      "motifs": [
+        [
+          "WORLD ?SMALL ?CAP",
+          15
+        ],
+        [
+          "MSCI ?WORLD.*SMALL",
+          14
+        ],
+        [
+          "GLOBAL ?SMALL ?CAP",
+          12
+        ]
+      ],
+      "exclusions": [
+        "\\bESG\\b",
+        "\\bSRI\\b",
+        "EMERGING"
+      ],
+      "source": {
+        "type": "yahoo_top10",
+        "ticker": "IUSN.DE"
+      },
+      "proxy_yahoo": "IUSN.DE"
+    },
+    {
+      "id": "SECTEUR_TECH_US",
+      "nom": "Technologie US (S&P Technology Select)",
+      "famille": "Actions sectorielles - Technologie",
+      "region": "Etats-Unis",
+      "devise_indice": "USD",
+      "composants": 70,
+      "motifs": [
+        [
+          "TECHNOLOGY ?SELECT",
+          14
+        ],
+        [
+          "S ?& ?P ?500 ?INFORMATION ?TECHNOLOGY",
+          14
+        ],
+        [
+          "US ?TECH",
+          8
+        ],
+        [
+          "INFORMATION ?TECHNOLOGY",
+          9
+        ],
+        [
+          "\\bTECHNOLOGIE\\b",
+          6
+        ]
+      ],
+      "exclusions": [
+        "WORLD",
+        "GLOBAL",
+        "\\bESG\\b",
+        "SEMICONDUCT",
+        "SOFTWARE",
+        "CYBER",
+        "\\b[23]X\\b"
+      ],
+      "source": {
+        "type": "ssga",
+        "ticker": "xlk"
+      },
+      "proxy_yahoo": "XLK"
+    },
+    {
+      "id": "SEMICONDUCTEURS",
+      "nom": "Semi-conducteurs",
+      "famille": "Actions thématiques - Semi-conducteurs",
+      "region": "Monde",
+      "devise_indice": "USD",
+      "composants": 30,
+      "motifs": [
+        [
+          "SEMICONDUCT",
+          14
+        ],
+        [
+          "SEMI ?-? ?CONDUCT",
+          14
+        ],
+        [
+          "\\bSOX\\b",
+          8
+        ]
+      ],
+      "exclusions": [
+        "\\b[23]X\\b",
+        "LEVERAGE"
+      ],
+      "source": {
+        "type": "yahoo_top10",
+        "ticker": "SOXX"
+      },
+      "proxy_yahoo": "SOXX"
+    }
+  ],
+  "familles_hors_actions": {
+    "_note": "Ces motifs identifient les lignes sans transparence action possible (obligations, matières premières, monétaire). Elles sont exclues du look-through et signalées comme telles.",
+    "motifs": {
+      "Obligations": [
+        "\\bBOND\\b",
+        "OBLIGATAIRE",
+        "\\bAGGREGATE\\b",
+        "TREASURY",
+        "\\bGILT\\b",
+        "\\bBUND\\b",
+        "CORPORATE ?BOND",
+        "HIGH ?YIELD",
+        "\\bOAT\\b",
+        "GOVIES",
+        "INFLATION ?LINKED",
+        "\\bTIPS\\b"
+      ],
+      "Monétaire": [
+        "MONETAIRE",
+        "MONEY ?MARKET",
+        "\\bEONIA\\b",
+        "\\bESTER?\\b",
+        "OVERNIGHT ?RATE",
+        "\\bT-?BILL\\b"
+      ],
+      "Matières premières": [
+        "\\bGOLD\\b",
+        "\\bOR\\b PHYSIQUE",
+        "SILVER",
+        "\\bARGENT\\b",
+        "COMMODIT",
+        "MATIERES ?PREMIERES",
+        "CRUDE ?OIL",
+        "\\bWTI\\b",
+        "\\bBRENT\\b"
+      ],
+      "Cryptoactifs": [
+        "BITCOIN",
+        "ETHEREUM",
+        "\\bCRYPTO\\b",
+        "\\bBTC\\b",
+        "\\bETH\\b"
+      ],
+      "Immobilier coté": [
+        "\\bREIT\\b",
+        "REAL ?ESTATE",
+        "IMMOBILIER"
+      ]
+    }
+  },
+  "attributs_enveloppe": {
+    "_note": "Ces mots decrivent l'emballage (part, replication, fiscalite) et NON l'indice suivi. Ils sont retires du nom avant la reconnaissance, mais conserves pour l'analyse qualitative.",
+    "emetteurs": [
+      "ISHARES",
+      "AMUNDI",
+      "LYXOR",
+      "MUL AMUNDI",
+      "BNP PARIBAS EASY",
+      "BNPP EASY",
+      "VANGUARD",
+      "XTRACKERS",
+      "DB X-?TRACKERS",
+      "SPDR",
+      "STATE STREET",
+      "INVESCO",
+      "VANECK",
+      "WISDOMTREE",
+      "\\bUBS\\b",
+      "\\bHSBC\\b",
+      "FRANKLIN",
+      "FIDELITY",
+      "JPMORGAN",
+      "\\bJPM\\b",
+      "LEGAL ?& ?GENERAL",
+      "\\bL ?& ?G\\b",
+      "OSSIAM",
+      "TABULA",
+      "FIRST ?TRUST",
+      "GLOBAL ?X",
+      "\\bARK\\b",
+      "SCHWAB",
+      "\\bPIMCO\\b",
+      "\\bBLACKROCK\\b",
+      "\\bDWS\\b",
+      "CREDIT ?SUISSE",
+      "INDEX ?SOLUTIONS",
+      "\\bETC\\b ISSUANCE"
+    ],
+    "structure": [
+      "\\bUCITS\\b",
+      "\\bETF\\b",
+      "\\bETC\\b",
+      "\\bETN\\b",
+      "\\bFUND\\b",
+      "\\bPLC\\b",
+      "\\bICAV\\b",
+      "\\bSICAV\\b",
+      "\\bFCP\\b",
+      "\\bLTD\\b",
+      "\\bINC\\b",
+      "\\bTRUST\\b",
+      "\\bPORTFOLIO\\b",
+      "\\bINDEX\\b",
+      "\\bINDICE\\b",
+      "\\bCORE\\b",
+      "\\bPRIME\\b",
+      "\\bESSENTIAL\\b"
+    ],
+    "part": [
+      "\\bACC\\b",
+      "\\bACCUMULAT\\w*",
+      "\\bDIST\\b",
+      "\\bDISTRIBUT\\w*",
+      "\\bCAP\\b",
+      "\\bINC\\b",
+      "\\b1C\\b",
+      "\\b1D\\b",
+      "\\b2C\\b",
+      "\\bC\\b",
+      "\\bD\\b",
+      "\\bA\\b",
+      "\\bEUR\\b",
+      "\\bUSD\\b",
+      "\\bGBP\\b",
+      "\\bCHF\\b",
+      "\\bJPY\\b",
+      "\\bDR\\b",
+      "\\bSHARES?\\b",
+      "\\bCLASS\\b"
+    ],
+    "replication": [
+      "\\bSWAP\\b",
+      "SYNTHETIQUE",
+      "SYNTHETIC",
+      "PHYSIQUE",
+      "PHYSICAL",
+      "\\bSU\\b",
+      "UNFUNDED"
+    ],
+    "fiscalite": [
+      "\\bPEA\\b"
+    ],
+    "couverture": [
+      "HEDGED",
+      "COUVERT",
+      "\\bHDG\\b",
+      "EUR ?HEDGED",
+      "USD ?HEDGED"
+    ]
+  }
+}

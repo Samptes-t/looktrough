@@ -1,0 +1,64 @@
+LOOKTROUGH POUR MAC - INSTALLATION
+==================================
+
+(Le fichier Looktrough.exe est pour Windows : un Mac ne sait pas l'ouvrir. Si
+vous l'avez recu, supprimez-le, rien n'a ete installe.)
+
+1. Python (une seule fois, gratuit)
+-----------------------------------
+Looktrough a besoin de Python 3. S'il manque, l'installateur ouvre la page
+officielle : https://www.python.org/downloads/macos/
+Telechargez "macOS 64-bit universal2 installer" et installez-le comme une
+application ordinaire (Continuer, Accepter, Installer).
+
+2. Installer Looktrough
+-----------------------
+Decompressez le zip, puis double-cliquez sur "Installer Looktrough.command".
+
+macOS le bloque la premiere fois ("Apple n'a pas pu confirmer...", risque pour
+le Mac ou les donnees) : c'est le message affiche pour tout logiciel gratuit qui
+n'est pas enregistre chez Apple (99 $ par an). Ne le mettez pas a la corbeille :
+cliquez sur "Terminer", puis choisissez UNE des deux methodes.
+
+METHODE A - Par les reglages
+  1. Juste apres le blocage (le bouton disparait au bout d'une heure environ),
+     ouvrez le menu Pomme > Reglages Systeme > Confidentialite et securite.
+  2. Descendez tout en bas, partie "Securite" : a cote de
+     "Installer Looktrough.command", cliquez sur "Ouvrir quand meme".
+  3. Confirmez avec "Ouvrir quand meme" et le mot de passe du Mac.
+  (macOS 14 ou plus ancien : clic droit sur le fichier > Ouvrir > Ouvrir.)
+
+METHODE B - Par le Terminal (si la methode A ne marche pas)
+  1. Ouvrez le Terminal : Cmd + Espace, tapez Terminal, Entree.
+  2. Tapez le mot  bash  puis UN ESPACE (n'appuyez pas encore sur Entree).
+  3. Faites glisser "Installer Looktrough.command" depuis le Finder jusque dans
+     la fenetre du Terminal : son emplacement s'ecrit tout seul.
+  4. Appuyez sur Entree.
+
+N'utilisez que le zip recu directement de la personne qui vous l'a envoye.
+Si le Mac annonce un logiciel malveillant DETECTE (et non "pas pu confirmer"),
+arretez-vous et envoyez-lui une capture d'ecran du message.
+
+L'installateur cree l'application "Looktrough" dans votre dossier Applications
+personnel, puis la lance. Ensuite, ouvrez Looktrough depuis Launchpad ou
+Spotlight, comme n'importe quelle application.
+
+3. Utilisation
+--------------
+Le logiciel demarre vide : allez dans Imports pour charger vos exports de
+courtier (Trade Republic, BoursoBank, Revolut ou fichier CSV), ou saisissez vos
+positions dans Patrimoine > Positions et transactions.
+
+Si Google Chrome, Microsoft Edge ou Brave est installe, Looktrough s'ouvre dans
+sa propre fenetre ; sinon dans un onglet de Safari.
+Pour quitter : bouton "Quitter" en haut a droite.
+
+Vos donnees restent sur ce Mac : ~/Library/Application Support/Looktrough
+(sauvegardes automatiques dans le sous-dossier "sauvegardes").
+
+Mise a jour : relancez "Installer Looktrough.command" d'une version plus recente ;
+vos donnees sont conservees.
+Desinstaller : supprimez Looktrough dans Applications (et le dossier de donnees
+ci-dessus si vous voulez tout effacer).
+
+Probleme : le journal est dans ~/Library/Application Support/Looktrough/journal.txt

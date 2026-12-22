@@ -1,0 +1,31 @@
+LOOKTROUGH - INSTALLATION (Windows 10 ou 11)
+
+1. Faites un clic droit sur le fichier .zip recu, puis "Extraire tout".
+   Ne lancez rien depuis l'interieur du .zip.
+
+2. Double-cliquez sur INSTALLER.bat.
+   Si Windows affiche "Windows a protege votre ordinateur" : cliquez sur
+   "Informations complementaires", puis "Executer quand meme". Le logiciel
+   n'est pas signe par un certificat payant, d'ou cet avertissement.
+
+3. L'icone Looktrough apparait sur le Bureau et dans le menu Demarrer.
+
+4. Double-cliquez dessus. La premiere ouverture peut prendre une
+   minute. Le logiciel demarre vide : allez dans Imports pour charger vos
+   exports de courtier (Trade Republic, BoursoBank, Revolut ou fichier CSV), ou
+   saisissez vos positions dans Patrimoine > Positions et transactions.
+   Revolut : importez le releve de compte (Account Statement) en PDF : il
+   contient tout l'historique et les titres detenus. (Le releve de plus-values,
+   Profit and Loss Statement, ne contient que les titres vendus.)
+
+Il faut Microsoft Edge (fourni avec Windows) et une connexion Internet pour
+les cours. Rien d'autre a installer.
+
+Vos donnees restent sur votre ordinateur, dans %LOCALAPPDATA%\Looktrough.
+Elles ne sont envoyees a personne.
+
+Pour desinstaller : supprimez les raccourcis et le dossier
+%LOCALAPPDATA%\Programs\Looktrough.
+
+Ce logiciel est soumis aux conditions de LICENCE.txt.
+Ce n'est pas un conseil en investissement.

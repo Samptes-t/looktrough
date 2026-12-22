@@ -1,0 +1,173 @@
+{
+ "capture": "2026-10-19",
+ "source": "Yahoo Finance v7/finance/quote et v8/finance/chart (range=5d, interval=1d)",
+ "quote": {
+  "quoteResponse": {
+   "result": [
+    {
+     "symbol": "AAPL",
+     "longName": "Apple Inc.",
+     "shortName": "Apple Inc.",
+     "currency": "USD",
+     "fullExchangeName": "NasdaqGS",
+     "exchange": "NMS",
+     "quoteType": "EQUITY",
+     "marketState": "PRE",
+     "regularMarketPrice": 343.46,
+     "regularMarketPreviousClose": 342.0,
+     "regularMarketChange": 1.4599915,
+     "regularMarketChangePercent": 0.4268981,
+     "regularMarketOpen": 346.085,
+     "regularMarketTime": 1792180801,
+     "preMarketPrice": 343.068,
+     "preMarketChange": -0.3919983,
+     "preMarketChangePercent": -0.11413216,
+     "preMarketTime": 1792406458,
+     "hasPrePostMarketData": true,
+     "exchangeTimezoneName": "America/New_York"
+    },
+    {
+     "symbol": "MC.PA",
+     "longName": "LVMH Moët Hennessy - Louis Vuitton, Société Européenne",
+     "shortName": "LVMH",
+     "currency": "EUR",
+     "fullExchangeName": "Paris",
+     "exchange": "PAR",
+     "quoteType": "EQUITY",
+     "marketState": "REGULAR",
+     "regularMarketPrice": 388.45,
+     "regularMarketPreviousClose": 397.0,
+     "regularMarketChange": -8.549988,
+     "regularMarketChangePercent": -2.1536493,
+     "regularMarketOpen": 389.8,
+     "regularMarketTime": 1792405561,
+     "hasPrePostMarketData": false,
+     "exchangeTimezoneName": "Europe/Paris"
+    },
+    {
+     "symbol": "TSM",
+     "longName": "Taiwan Semiconductor Manufacturing Company Limited",
+     "shortName": "Taiwan Semiconductor Manufactur",
+     "currency": "USD",
+     "fullExchangeName": "NYSE",
+     "exchange": "NYQ",
+     "quoteType": "EQUITY",
+     "marketState": "PRE",
+     "regularMarketPrice": 412.61,
+     "regularMarketPreviousClose": 422.25,
+     "regularMarketChange": -9.64001,
+     "regularMarketChangePercent": -2.28301,
+     "regularMarketOpen": 421.22,
+     "regularMarketTime": 1792180802,
+     "preMarketPrice": 420.0,
+     "preMarketChange": 7.4100037,
+     "preMarketChangePercent": 1.7959727,
+     "preMarketTime": 1792406424,
+     "hasPrePostMarketData": true,
+     "exchangeTimezoneName": "America/New_York"
+    },
+    {
+     "symbol": "BTC-EUR",
+     "longName": "Bitcoin EUR",
+     "shortName": "Bitcoin EUR",
+     "currency": "EUR",
+     "fullExchangeName": "CCC",
+     "exchange": "CCC",
+     "quoteType": "CRYPTOCURRENCY",
+     "marketState": "REGULAR",
+     "regularMarketPrice": 73359.58,
+     "regularMarketPreviousClose": 73052.484,
+     "regularMarketChange": 375.625,
+     "regularMarketChangePercent": 0.5146679,
+     "regularMarketOpen": 73052.484,
+     "regularMarketTime": 1792406452,
+     "hasPrePostMarketData": false,
+     "exchangeTimezoneName": "UTC"
+    }
+   ],
+   "error": null
+  }
+ },
+ "graphique_5j": {
+  "AAPL": {
+   "chart": {
+    "result": [
+     {
+      "meta": {
+       "currency": "USD",
+       "symbol": "AAPL",
+       "regularMarketPrice": 343.46,
+       "regularMarketTime": 1792180801,
+       "chartPreviousClose": 336.64,
+       "gmtoffset": -14400,
+       "longName": "Apple Inc.",
+       "fullExchangeName": "NasdaqGS",
+       "exchangeTimezoneName": "America/New_York"
+      },
+      "timestamp": [
+       1791811800,
+       1791898200,
+       1791984600,
+       1792071000,
+       1792157400
+      ],
+      "indicators": {
+       "quote": [
+        {
+         "close": [
+          340.9700012207031,
+          341.2699890136719,
+          342.9599914550781,
+          342.0,
+          343.4599914550781
+         ]
+        }
+       ]
+      }
+     }
+    ],
+    "error": null
+   }
+  },
+  "MC.PA": {
+   "chart": {
+    "result": [
+     {
+      "meta": {
+       "currency": "EUR",
+       "symbol": "MC.PA",
+       "regularMarketPrice": 388.45,
+       "regularMarketTime": 1792405561,
+       "chartPreviousClose": 384.05,
+       "gmtoffset": 7200,
+       "longName": "LVMH Moët Hennessy - Louis Vuitton, Société Européenne",
+       "fullExchangeName": "Paris",
+       "exchangeTimezoneName": "Europe/Paris"
+      },
+      "timestamp": [
+       1791874800,
+       1791961200,
+       1792047600,
+       1792134000,
+       1792393200
+      ],
+      "indicators": {
+       "quote": [
+        {
+         "close": [
+          384.04998779296875,
+          389.54998779296875,
+          398.29998779296875,
+          397.0,
+          388.45001220703125
+         ]
+        }
+       ]
+      }
+     }
+    ],
+    "error": null
+   }
+  }
+ }
+}

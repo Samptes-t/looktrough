@@ -1,0 +1,36 @@
+# Fabrication de Looktrough pour Mac, sur un Mac de GitHub (gratuit).
+# Copie dans .github/workflows/ par code/outils/preparer_depot_mac.py.
+# Lancement : onglet « Actions » du depot > « Looktrough pour Mac » > « Run workflow »,
+# ou automatiquement a chaque envoi. Resultat : « Artifacts » > Looktrough-Mac.
+name: Looktrough pour Mac
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  mac:
+    runs-on: macos-14          # Mac a puce Apple (M1 et suivants)
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Tests automatiques, sur macOS
+        run: python -m unittest discover -s code/tests
+
+      - name: Outils de fabrication (seulement sur ce Mac de GitHub)
+        run: python -m pip install nuitka ordered-set zstandard
+
+      - name: Fabrication et controle de Looktrough.app
+        run: python code/outils/creer_executable_mac.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Looktrough-Mac
+          path: partage/Looktrough-Mac.zip
+          retention-days: 30

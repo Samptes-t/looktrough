@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Looktrough — Patrimoine et transparence</title>
+<link rel="icon" href="looktrough.ico" sizes="any">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="beta/design.css">
+<script>
+  /* Thème avant le premier affichage (pas de flash) : sombre par défaut, clair au choix. */
+  (function () { var t = null; try { t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('looktrough.theme'); } catch (e) {}
+    document.documentElement.setAttribute('data-theme', t === 'clair' ? 'clair' : 'sombre'); })();
+</script>
+</head>
+<body>
+
+<div class="coque">
+<aside class="barre-laterale">
+  <div class="marque">
+    <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+    <h1>Looktrough</h1>
+  </div>
+  <nav class="navigation" id="navigation" aria-label="Navigation principale">
+    <button class="nav-page actif" data-page="tableau"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Tableau de bord</span></button>
+    <button class="nav-page" data-page="patrimoine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg><span>Patrimoine</span></button>
+    <button class="nav-page hors-papers" data-page="transparence"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg><span>Transparence</span></button>
+    <button class="nav-page hors-papers" data-page="watchlists"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span>Watchlists</span></button>
+    <button class="nav-page hors-papers" data-page="entreprises"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 10h4a1 1 0 0 1 1 1v10M2 21h20M8 8h3M8 12h3M8 16h3"/></svg><span>Entreprises</span></button>
+    <button class="nav-page hors-papers" data-page="decouvrir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Discover</span></button>
+    <button class="nav-page" data-page="imports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg><span>Imports</span></button>
+  </nav>
+  <section class="portefeuilles-lateraux" id="lat-portefeuilles" aria-label="Enveloppes"></section>
+</aside>
+
+<div class="principal">
+<header class="entete">
+  <div class="recherche-globale champ-recherche hors-papers">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+    <input type="search" id="recherche-globale" placeholder="Rechercher un actif, une entreprise, un ETF…" autocomplete="off" aria-label="Rechercher un actif">
+    <div class="suggestions" id="suggestions-globales"></div>
+  </div>
+  <div class="actions-entete">
+    <span class="aide etat-entete" id="etat-entete">Patrimoine, transparence, analyse</span>
+    <button id="btn-theme" class="bouton-icone" title="Thème clair / sombre" aria-label="Changer de thème"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
+    <button id="btn-vider-cache" class="bouton fantome" title="Recharge toutes les données de marché depuis les sources (vos saisies ne sont pas touchées)">↻ <span class="libelle-long">Actualiser les données</span></button>
+    <button id="btn-quitter" class="bouton fantome" title="Ferme le logiciel proprement, après une sauvegarde">⏻ <span class="libelle-long">Quitter</span></button>
+  </div>
+</header>
+
+<main>
+<div class="tdb-entete entete-page" id="entete-page" hidden><div><h1 id="titre-page"></h1><p id="sous-titre-page"></p></div></div>
+
+<!-- ================= TABLEAU DE BORD ================= -->
+<section class="page active" id="page-tableau">
+  <div id="tdb-contenu"><p class="attente">Chargement du patrimoine…</p></div>
+</section>
+
+<!-- ================= PATRIMOINE ================= -->
+<section class="page" id="page-patrimoine">
+  <nav class="sous-onglets" id="sous-patrimoine">
+    <button class="sous-onglet actif" data-sous="enveloppes">Enveloppes</button>
+    <button class="sous-onglet" data-sous="detail">Actions</button>
+    <button class="sous-onglet" data-sous="risque">Risque</button>
+    <button class="sous-onglet" data-sous="variations">Variations</button>
+    <button class="sous-onglet" data-sous="positions">Positions et transactions</button>
+    <button class="sous-onglet" data-sous="reconciliations">Contrôles et sauvegardes</button>
+  </nav>
+  <div class="sous-vue active" id="pat-enveloppes"><p class="attente">Chargement du patrimoine…</p></div>
+  <div class="sous-vue" id="pat-detail"></div>
+  <div class="sous-vue" id="pat-variations"></div>
+  <div class="sous-vue" id="pat-positions"></div>
+  <div class="sous-vue" id="pat-risque"></div>
+  <div class="sous-vue" id="pat-reconciliations">
+    <div class="segment choix-reconciliation" id="choix-reconciliation" role="group" aria-label="Réconciliation">
+      <button data-reco="gain" class="actif" title="Le gain se décompose-t-il exactement en latent + réalisé + dividendes ?">Gain</button>
+      <button data-reco="tresorerie" class="hors-papers" title="Versements, espèces reconstituées et gain réel par enveloppe">Trésorerie et gain réel</button>
+      <button data-reco="reconciliation" class="hors-papers" title="Quantités calculées contre quantités du courtier">Quantités</button>
+      <button data-reco="base" title="Sauvegardes de la base, contrôles de cohérence des données, export">Données et sauvegardes</button>
+    </div>
+    <div class="vue-reco" id="pat-gain"></div>
+    <div class="vue-reco" id="pat-tresorerie" hidden></div>
+    <div class="vue-reco" id="pat-reconciliation" hidden></div>
+    <div class="vue-reco" id="pat-base" hidden></div>
+  </div>
+</section>
+
+<!-- ================= IMPORTS ================= -->
+<section class="page" id="page-imports">
+  <nav class="sous-onglets hors-papers" id="sous-imports">
+    <button class="sous-onglet actif" data-imports="fichiers">Importer des fichiers</button>
+    <button class="sous-onglet" data-imports="mobile">Accès mobile</button>
+  </nav>
+  <div class="sous-vue active" id="pat-imports"></div>
+  <div class="sous-vue" id="pat-mobile"></div>
+</section>
+
+<!-- ================= TRANSPARENCE / ANALYSE ================= -->
+<section class="page" id="page-transparence">
+  <div class="carte" id="barre-perimetre"></div>
+  <div id="bandeau-analyse"></div>
+
+
+  <section class="vue active" id="vue-transparence">
+    <div id="transparence-contenu"><p class="attente">Choisissez un périmètre puis lancez l'analyse.</p></div>
+  </section>
+</section>
+
+<!-- ================= ENTREPRISES (phase 3) ================= -->
+<section class="page" id="page-entreprises">
+  <div class="carte">
+    <h2>Entreprises</h2>
+    <p class="aide">Analyse d'une société (chiffres clés, graphiques en un clic, états financiers
+      SEC et Yahoo).</p>
+  </div>
+</section>
+
+<!-- ================= DISCOVER ================= -->
+<section class="page" id="page-decouvrir">
+  <div class="decouvrir-barre">
+    <nav class="sous-onglets" id="sous-decouvrir">
+      <button class="sous-onglet actif" data-decouvrir="palmares">Top / Flop du jour</button>
+      <button class="sous-onglet" data-decouvrir="indirectes">Vos 10 expositions via vos fonds</button>
+    </nav>
+    <span class="espaceur"></span>
+    <span class="aide" id="decouvrir-etat"></span>
+    <button id="btn-decouvrir-maj" class="bouton" style="flex:0 0 auto;width:auto" title="Relire les cours maintenant (mise à jour automatique chaque minute)">↻ Actualiser</button>
+  </div>
+  <div class="sous-vue active" id="decouvrir-vue-palmares">
+    <div id="decouvrir-contenu" class="decouvrir-grille"><p class="attente">Chargement des cours…</p></div>
+  </div>
+  <div class="sous-vue" id="decouvrir-vue-indirectes">
+    <div class="carte decouvrir-indirectes" id="decouvrir-indirectes"></div>
+  </div>
+</section>
+
+<!-- ================= WATCHLISTS (phase 2) ================= -->
+<section class="page" id="page-watchlists">
+  <div class="carte">
+    <h2>Watchlists</h2>
+    <p class="aide">Listes de valeurs illimitées, colonnes configurables, mini-courbes :
+      prévues en <strong>phase 2</strong>. Les tables de la base sont déjà en place.</p>
+  </div>
+</section>
+
+
+
+</main>
+</div>
+</div>
+
+<div id="voile" class="voile">
+  <div class="chargement">
+    <div class="rotor"></div>
+    <p id="voile-texte">Analyse en cours…</p>
+    <small id="voile-detail">Téléchargement des données</small>
+  </div>
+</div>
+
+<div id="modale" class="modale" role="dialog" aria-modal="true">
+  <div class="modale-boite">
+    <button class="modale-fermer" id="modale-fermer" title="Fermer">×</button>
+    <div id="modale-contenu"></div>
+  </div>
+</div>
+
+
+<script src="app.js"></script>
+<script src="patrimoine.js"></script>
+<script src="tableau.js"></script>
+<script src="monde.js"></script>
+<script src="pays.js"></script>
+<script src="risque_patrimoine.js"></script>
+<script src="reconciliation_gain.js"></script>
+<script src="tresorerie.js"></script>
+<script src="variations.js"></script>
+<script src="enveloppes.js"></script>
+<script src="watchlists.js"></script>
+<script src="entreprises.js"></script>
+<script src="decouvrir.js"></script>
+<script src="/mobile/chiffrement.js"></script>
+<script src="mobile_pc.js"></script>
+<script src="beta/beta.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+date;compte;type;ticker;isin;nom;quantite;prix;frais;taxe;montant;devise;taux_change;id_externe
+2026-01-05;CTO;DEPOT;;;;;;;;1000;EUR;;tr-001
+2026-01-06;CTO;ACHAT;TESTA;;Societe Test A;2;100,5;1;;;EUR;;tr-002
+06/02/2026;CTO;ACHAT;TESTB;US0000000001;Societe Test B;1,5;80;0;;;USD;0,92;
+2026-03-10;CTO;DIVIDENDE;TESTA;;Societe Test A;;;;0,3;2;EUR;;tr-004
+2026-04-01;CTO;VENTE;TESTA;;Societe Test A;1;110;1;;;EUR;;
+2026-13-45;CTO;ACHAT;TESTA;;Date invalide;1;100;0;;;EUR;;tr-006
+2026-05-01;CTO;ACHAT;;;Titre sans code;1;10;0;;;EUR;;tr-007

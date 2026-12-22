@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+partage/
+cache/
+*.db
+*.db-*

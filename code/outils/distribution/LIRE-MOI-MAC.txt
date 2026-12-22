@@ -1,0 +1,45 @@
+LOOKTROUGH POUR MAC - MODE D'EMPLOI
+===================================
+
+Installation
+------------
+1. Double-cliquez sur Looktrough-Mac.zip : un dossier "Looktrough" apparait.
+2. Glissez "Looktrough.app" dans le dossier Applications.
+
+Premiere ouverture (une seule fois)
+-----------------------------------
+L'application n'est pas signee par Apple (cela coute 99 $ par an) : macOS la
+bloque a la premiere ouverture. Ce n'est pas un virus, il faut juste l'autoriser.
+
+  macOS 15 (Sequoia) et plus recent :
+    a. Double-cliquez sur Looktrough : un message dit qu'il ne peut pas etre
+       ouvert. Cliquez sur "OK" (ou "Terminer").
+    b. Ouvrez Reglages Systeme > Confidentialite et securite.
+    c. En bas, a cote de "Looktrough a ete bloque", cliquez sur
+       "Ouvrir quand meme", puis confirmez avec votre mot de passe.
+
+  macOS 14 (Sonoma) ou plus ancien :
+    clic droit (ou Ctrl + clic) sur Looktrough > Ouvrir > Ouvrir.
+
+Ensuite, un double-clic suffit.
+
+Utilisation
+-----------
+Le logiciel demarre vide : allez dans Imports pour charger vos exports de
+courtier (Trade Republic, BoursoBank, Revolut ou fichier CSV), ou saisissez vos
+positions dans Patrimoine > Positions et transactions.
+
+Si Google Chrome, Microsoft Edge ou Brave est installe, Looktrough s'ouvre dans
+sa propre fenetre. Sinon, il s'ouvre dans un onglet de Safari.
+Pour quitter : bouton "Quitter" en haut a droite (sauvegarde comprise). Fermer
+seulement la fenetre suffit aussi : le logiciel s'arrete de lui-meme au bout de
+3 minutes.
+
+Il faut une connexion Internet pour les cours (Yahoo Finance, differes).
+
+Vos donnees restent sur ce Mac, dans :
+  ~/Library/Application Support/Looktrough
+(sauvegardes automatiques dans le sous-dossier "sauvegardes").
+
+Puces Apple (M1, M2, M3, M4...) : oui. Mac a processeur Intel : voir avec la
+personne qui vous a donne le logiciel.

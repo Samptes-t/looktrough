@@ -1,0 +1,48 @@
+LOOKTROUGH - LICENCE D'UTILISATION
+
+Copyright (c) 2026 Samuel Perrier. Tous droits reserves.
+
+Ce logiciel n'est pas libre. Il est protege par le droit d'auteur et reste
+la propriete exclusive de son auteur. En l'installant ou en l'utilisant, vous
+acceptez les conditions ci-dessous. Si vous ne les acceptez pas, supprimez-le.
+
+1. Droit accorde
+   L'auteur vous accorde un droit personnel, gratuit, non exclusif, non
+   cessible et revocable d'installer et d'utiliser ce logiciel, a titre
+   d'essai et pour votre usage prive.
+
+2. Ce qui est interdit
+   Sauf accord ecrit de l'auteur, et dans les limites permises par la loi :
+   - copier, distribuer, preter, vendre ou mettre le logiciel a disposition
+     d'un tiers ;
+   - le modifier, l'adapter ou creer une oeuvre derivee ;
+   - le decompiler, le desassembler ou chercher a en extraire le code ou
+     l'interface ;
+   - le presenter comme votre oeuvre, retirer ou modifier ses mentions
+     d'auteur ;
+   - reutiliser son nom, son interface ou ses methodes de calcul dans un
+     autre produit.
+
+3. Propriete
+   Cette licence ne vous transfere aucun droit sur le logiciel, son code, son
+   interface ni sa documentation. Vos propres donnees restent les votres :
+   elles sont enregistrees sur votre ordinateur et ne sont pas envoyees a
+   l'auteur.
+
+4. Absence de garantie
+   Le logiciel est fourni « tel quel », sans aucune garantie. Les donnees de
+   marche proviennent de sources publiques tierces et peuvent etre differees,
+   incompletes ou erronees. L'auteur n'est pas responsable des pertes ou
+   dommages lies a son utilisation.
+
+5. Pas de conseil en investissement
+   Le logiciel est un outil d'analyse personnel. Rien de ce qu'il affiche ne
+   constitue un conseil en investissement.
+
+6. Fin de la licence
+   L'auteur peut mettre fin a cette licence a tout moment. Elle prend fin
+   automatiquement si ces conditions ne sont pas respectees. Vous devez alors
+   supprimer le logiciel.
+
+7. Droit applicable
+   Cette licence est soumise au droit francais.

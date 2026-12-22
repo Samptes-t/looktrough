@@ -1,0 +1,22 @@
+{
+ "note": "ISIN -> ticker de valorisation (Yahoo) du portefeuille fictif de démonstration",
+ "rattachements": {
+  "IE00B4L5Y983": "EUNL.DE",
+  "IE00B5BMR087": "SXR8.DE",
+  "IE00BKM4GZ66": "IS3N.DE",
+  "US0378331005": "AAPL",
+  "US5949181045": "MSFT",
+  "US67066G1040": "NVDA",
+  "US0231351067": "AMZN",
+  "NL0010273215": "ASML.AS",
+  "US92826C8394": "V",
+  "FR0000121014": "MC.PA",
+  "FR0000120271": "TTE.PA",
+  "FR0000120073": "AI.PA",
+  "FR0000121972": "SU.PA",
+  "LU1681043599": "CW8.PA",
+  "FR0011871128": "PSP5.PA",
+  "FR0011871110": "PUST.PA",
+  "FR0013412020": "PAEEM.PA"
+ }
+}
