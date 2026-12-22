@@ -38,6 +38,7 @@ from html.parser import HTMLParser
 import indices
 import marche
 import reseau
+import securite
 
 TOUT_ESPACE = re.compile("[\\s\u00a0]+")
 CROCHETS = re.compile(r"\[.*?\]")
@@ -65,7 +66,7 @@ def _lettre_vers_index(ref):
 
 def lire_xlsx(octets, feuille="xl/worksheets/sheet1.xml"):
     """Retourne la premiere feuille sous forme de liste de listes de chaines."""
-    archive = zipfile.ZipFile(io.BytesIO(octets))
+    archive = securite.ouvrir_zip(octets)
 
     partages = []
     if "xl/sharedStrings.xml" in archive.namelist():

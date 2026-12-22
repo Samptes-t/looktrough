@@ -45,6 +45,7 @@ import patrimoine
 import pays
 import rapport
 import reseau
+import securite
 import watchlists
 
 DOSSIER_WEB = chemins.DOSSIER_WEB
@@ -352,9 +353,48 @@ def _calculer_transparence(perimetre, depuis, lignes):
     return resultat
 
 
+_csp = {}
+
+
+def _politique_contenu():
+    if "csp" not in _csp:
+        with open(os.path.join(DOSSIER_WEB, "index.html"), encoding="utf-8") as f:
+            _csp["csp"] = securite.politique_contenu(f.read())
+    return _csp["csp"]
+
+
+def _reglages_affichables():
+    """Reglages pour l'interface, sans les jetons d'acces au Worker (elle n'en a pas l'usage)."""
+    return {k: v for k, v in base.reglages().items() if not k.startswith("mobile_jeton")}
+
+
 class Gestionnaire(BaseHTTPRequestHandler):
     server_version = "Looktrough"
     protocol_version = "HTTP/1.1"
+
+    # --- securite (voir securite.py) ---------------------------------------
+
+    def version_string(self):
+        return self.server_version          # sans la version de Python
+
+    def parse_request(self):
+        """Refuse toute requete qui ne vient pas du logiciel, avant toute route."""
+        if not super().parse_request():
+            return False
+        if securite.requete_permise(self.command, urllib.parse.urlparse(self.path).path, self.headers,
+                                    self.server.server_address[1]):
+            return True
+        self.close_connection = True         # le corps n'est pas lu
+        self._erreur("Requête refusée : elle ne vient pas de Looktrough.", 403)
+        return False
+
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Content-Security-Policy", _politique_contenu())
+        super().end_headers()
 
     # --- utilitaires ------------------------------------------------------
 
@@ -365,7 +405,6 @@ class Gestionnaire(BaseHTTPRequestHandler):
         self.send_header("Content-Type", type_mime)
         self.send_header("Content-Length", str(len(contenu)))
         self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         try:
             self.wfile.write(contenu)
@@ -396,10 +435,9 @@ class Gestionnaire(BaseHTTPRequestHandler):
             chemin_relatif = "index.html"
         # Normalisation stricte : interdit de sortir du dossier web
         propre = posixpath.normpath("/" + chemin_relatif).lstrip("/")
-        if propre.startswith("..") or os.path.isabs(propre):
+        chemin = securite.fichier_sous(DOSSIER_WEB, propre)
+        if not chemin:
             return self._erreur("Chemin refuse", 403)
-
-        chemin = os.path.join(DOSSIER_WEB, propre.replace("/", os.sep))
         if not os.path.isfile(chemin):
             return self._erreur("Fichier introuvable : %s" % propre, 404)
 
@@ -437,7 +475,6 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 self.send_header("Content-Type", logos.type_mime(octets))
                 self.send_header("Content-Length", str(len(octets)))
                 self.send_header("Cache-Control", "private, max-age=86400")   # le navigateur ne redemande pas
-                self.send_header("X-Content-Type-Options", "nosniff")
                 self.end_headers()
                 try:
                     self.wfile.write(octets)
@@ -667,7 +704,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
                     "change": controles.SEUIL_CHANGE, "enveloppe": controles.SEUIL_ENVELOPPE}})
 
             if chemin == "/api/reglages":
-                return self._json({"reglages": base.reglages()})
+                return self._json({"reglages": _reglages_affichables()})
 
             if chemin == "/api/base/exporter":
                 donnees = json.dumps(base.exporter(), ensure_ascii=False, indent=1).encode("utf-8")
@@ -938,7 +975,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
 
         if chemin == "/api/controle-cours":
             if action == "cle":
-                controle_cours.enregistrer_cle(corps.get("cle"))
+                controle_cours.enregistrer_cle(corps.get("cle"), corps.get("source") or "eodhd")
                 return controle_cours.etat()
             return controle_cours.controler(patrimoine.tableau_de_bord(avec_performance=False)["lignes"])
 
@@ -947,7 +984,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
             if cle not in REGLAGES_MODIFIABLES:
                 raise ValueError("Réglage non modifiable : %s" % cle)
             base.definir_reglage(cle, corps.get("valeur"))
-            return {"reglages": base.reglages()}
+            return {"reglages": _reglages_affichables()}
 
         if chemin == "/api/base/importer":
             return {"importe": base.importer(corps.get("donnees"))}
@@ -1077,6 +1114,10 @@ def _boucle_releves():
             releves_quotidiens()
         except Exception as e:
             print("Releve de transparence impossible : %s" % e)
+        try:                          # seconde source : une fois par jour (controle_cours.py)
+            controle_cours.automatique(lambda: patrimoine.tableau_de_bord(avec_performance=False)["lignes"])
+        except Exception as e:
+            print("Controle des cours impossible : %s" % e)
         time.sleep(20 * 60)
 
 

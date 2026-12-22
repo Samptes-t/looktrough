@@ -51,6 +51,26 @@ class ErreurReseau(Exception):
     """Levee quand une source est injoignable apres toutes les tentatives."""
 
 
+TAILLE_MAX_REPONSE = 300 * 1024 * 1024      # recue ou decompressee
+
+
+def _verifier_adresse(url):
+    """HTTPS seulement : ni connexion en clair, ni fichier du PC (file:) qu'une source designerait."""
+    if not str(url).lower().startswith("https://"):
+        raise ErreurReseau("Adresse refusée (HTTPS seulement) : %s" % str(url).split("?")[0])
+
+
+class _Redirections(urllib.request.HTTPRedirectHandler):
+    """Redirections suivies en HTTPS seulement, et jamais vers un autre site avec un jeton d'acces."""
+
+    def redirect_request(self, requete, fp, code, msg, entetes, nouvelle):
+        _verifier_adresse(nouvelle)
+        if requete.has_header("Authorization") and \
+                urllib.parse.urlparse(nouvelle).netloc != urllib.parse.urlparse(requete.full_url).netloc:
+            raise ErreurReseau("Redirection vers un autre site refusée (jeton d'accès).")
+        return super().redirect_request(requete, fp, code, msg, entetes, nouvelle)
+
+
 # ---------------------------------------------------------------------------
 # Cache disque
 # ---------------------------------------------------------------------------
@@ -184,17 +204,44 @@ def _opener():
             _session["opener"] = urllib.request.build_opener(
                 urllib.request.HTTPCookieProcessor(pot),
                 urllib.request.HTTPSHandler(context=_contexte_ssl()),
+                _Redirections(),
             )
         return _session["opener"]
 
 
-def _decompresser(reponse, brut):
+def _contenu(reponse):
+    """Corps d'une reponse, decompresse ; refuse au-dela de TAILLE_MAX_REPONSE (memoire du PC)."""
+    brut = reponse.read(TAILLE_MAX_REPONSE + 1)
     if reponse.headers.get("Content-Encoding") == "gzip":
         try:
-            return gzip.decompress(brut)
-        except OSError:
-            return brut
+            with gzip.GzipFile(fileobj=io.BytesIO(brut)) as f:
+                brut = f.read(TAILLE_MAX_REPONSE + 1)
+        except (OSError, EOFError):
+            pass
+    if len(brut) > TAILLE_MAX_REPONSE:
+        raise ErreurReseau("Réponse trop volumineuse.")
     return brut
+
+
+HOTES_YAHOO = ("query1.finance.yahoo.com", "query2.finance.yahoo.com")
+
+
+def _autre_hote(url):
+    """Meme demande a l'autre serveur de Yahoo (query1 / query2 servent les memes donnees)."""
+    for a, b in (HOTES_YAHOO, HOTES_YAHOO[::-1]):
+        if url.startswith("https://" + a + "/"):
+            return "https://" + b + url[len("https://" + a):]
+    return url
+
+
+def _attente(erreur, essai):
+    """Secondes avant un nouvel essai : 429 (trop de demandes) attend ce que la source demande, 5 s au plus."""
+    if getattr(erreur, "code", None) == 429:
+        try:
+            return min(5.0, max(1.0, float(erreur.headers.get("Retry-After"))))
+        except (TypeError, ValueError, AttributeError):
+            return 1.5 * (essai + 1)
+    return 0.6 * (essai + 1)
 
 
 def telecharger(url, entetes=None, delai=30, tentatives=3, brut=False):
@@ -202,6 +249,7 @@ def telecharger(url, entetes=None, delai=30, tentatives=3, brut=False):
     Telecharge une URL. Reessaie en cas d'erreur passagere.
     brut=True -> retourne des octets, sinon du texte decode.
     """
+    _verifier_adresse(url)
     h = dict(ENTETES)
     if entetes:
         h.update(entetes)
@@ -211,17 +259,20 @@ def telecharger(url, entetes=None, delai=30, tentatives=3, brut=False):
         try:
             requete = urllib.request.Request(url, headers=h)
             with _opener().open(requete, timeout=delai) as reponse:
-                contenu = _decompresser(reponse, reponse.read())
+                contenu = _contenu(reponse)
             return contenu if brut else contenu.decode("utf-8", errors="replace")
         except urllib.error.HTTPError as e:
             derniere = e
             # 404 / 401 / 403 : inutile d'insister
             if e.code in (400, 401, 403, 404, 410):
                 break
-            time.sleep(0.6 * (essai + 1))
+        except ErreurReseau:
+            raise
         except Exception as e:
             derniere = e
-            time.sleep(0.6 * (essai + 1))
+        if essai < tentatives - 1:
+            time.sleep(_attente(derniere, essai))
+            url = _autre_hote(url)
 
     raise ErreurReseau("%s -> %s" % (url.split("?")[0], derniere))
 
@@ -233,6 +284,7 @@ def envoyer(url, corps, methode="POST", entetes=None, delai=60, tentatives=2):
     CHIFFRE. Les erreurs HTTP sont rendues telles quelles (l'appelant les
     explique) ; seules les erreurs de connexion sont reessayees.
     """
+    _verifier_adresse(url)
     if isinstance(corps, str):
         corps = corps.encode("utf-8")
     h = {"User-Agent": "Looktrough (logiciel personnel)", "Accept": "application/json"}
@@ -244,13 +296,15 @@ def envoyer(url, corps, methode="POST", entetes=None, delai=60, tentatives=2):
             requete = urllib.request.Request(url, data=None if methode in ("GET", "HEAD") else corps,
                                              headers=h, method=methode)
             with _opener().open(requete, timeout=delai) as reponse:
-                return reponse.status, _decompresser(reponse, reponse.read()).decode("utf-8", errors="replace")
+                return reponse.status, _contenu(reponse).decode("utf-8", errors="replace")
         except urllib.error.HTTPError as e:
             try:
                 texte = e.read().decode("utf-8", errors="replace")
             except Exception:
                 texte = ""
             return e.code, texte
+        except ErreurReseau:
+            raise
         except Exception as e:
             derniere = e
             time.sleep(0.8 * (essai + 1))

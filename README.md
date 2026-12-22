@@ -44,8 +44,10 @@ library only, SQLite, vanilla JavaScript, end-to-end encrypted mobile PWA on Clo
   est rattaché à son détachement si les montants concordent, ce qui évite une fausse perte puis un faux gain.
 * **Variation du jour** : une seule règle, de minuit à minuit à Paris, pour des places aux horaires différents,
   la crypto et les devises. Le PC et le téléphone donnent le même résultat.
-* **Source de cours défaillante** : clôtures manquantes, symboles renommés, titres radiés. Chaque cas est
-  détecté, comblé par un cours réel ou signalé.
+* **Source de cours défaillante** : clôtures manquantes, livres et pence mêlés, dividendes en double, titres
+  radiés. Les cours sont confrontés à la BCE, à Kraken et, avec une clé gratuite, à Alpha Vantage ou EODHD.
+* **Serveur local exposé au navigateur** : un site malveillant pouvait lui envoyer des ordres. L'origine de
+  chaque requête est vérifiée, et des tests rejouent ces attaques.
 
 L'organisation du code est décrite dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -68,7 +70,8 @@ Les tests n'utilisent que des données fictives et ne se connectent pas à Inter
 
 ## Limites
 
-* Les cours viennent de Yahoo Finance, sans contrat de service : ils sont différés et parfois incomplets.
+* Les cours viennent d'abord de Yahoo Finance, sans contrat de service : ils sont différés et parfois
+  incomplets. Les secondes sources gratuites ne donnent que des clôtures pour les actions et les ETF.
 * Certaines familles d'ETF ne publient que leurs dix premières lignes ; la part non détaillée est affichée.
 * Rien de ce que montre le logiciel n'est un conseil en investissement.
 

@@ -20,6 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import controles
 import reseau
+import secours
 
 BASE_CHART = "https://query1.finance.yahoo.com/v8/finance/chart/"
 BASE_QUOTE = "https://query1.finance.yahoo.com/v7/finance/quote"
@@ -304,7 +305,43 @@ def dividendes(ticker):
     sortie = [{"date": time.strftime("%Y-%m-%d", time.gmtime(e["date"])), "instant": int(e["date"]),
                "montant": float(e["amount"]), "devise": e.get("currency") or devise}
               for e in sorted(evenements, key=lambda e: e.get("date") or 0) if (e.get("amount") or 0) > 0]
+    sortie = _dividendes_plausibles(ticker, sortie)
     reseau.ecrire_cache(cle, sortie)
+    return sortie
+
+
+PART_MAX_DIVIDENDE = 0.30      # du cours : au-dela, montant a la mauvaise echelle (x 100) presque a coup sur
+
+
+def _dividendes_plausibles(ticker, liste):
+    """
+    Deux defauts connus de Yahoo : le meme dividende publie deux fois a quelques jours d'ecart, et
+    un montant cent fois trop grand (pence pour des livres). Le doublon est retire ; un montant
+    demesure n'est pas compte et il est signale : le paiement recu, lui, le sera a sa saisie.
+    """
+    sortie = []
+    for d in liste:
+        if sortie and abs(sortie[-1]["montant"] - d["montant"]) < 1e-9 and d["instant"] - sortie[-1]["instant"] <= 7 * 86400:
+            controles.signaler("dividende", ticker, "Dividende publié deux fois par Yahoo (%s et %s) : compté une fois"
+                               % (sortie[-1]["date"], d["date"]), montant=d["montant"])
+            continue
+        sortie.append(d)
+    montants = sorted(d["montant"] for d in sortie)
+    mediane = montants[len(montants) // 2] if montants else 0
+    douteux = [d for d in sortie if len(sortie) < 4 or d["montant"] > 8 * mediane]
+    if not douteux:
+        return sortie
+    try:
+        h = historique(ticker, PROFONDEUR_QUOTIDIENNE, ajuste=False)
+    except Exception:
+        return sortie
+    cours = dict(zip(h.get("dates") or [], h.get("prix") or []))
+    for d in douteux:
+        veille = max((j for j in cours if j < d["date"]), default=None)
+        if veille and d["montant"] > PART_MAX_DIVIDENDE * cours[veille]:
+            controles.signaler("dividende", ticker, "Dividende invraisemblable non compté : %s le %s, pour un cours de %s la veille"
+                               % (controles._n(d["montant"]), d["date"], controles._n(cours[veille])))
+            sortie.remove(d)
     return sortie
 
 
@@ -534,10 +571,42 @@ def _telecharger_historique(ticker, periode, ajuste):
     }
     if combles:
         sortie["combles"] = combles
+    return _nettoyer(ticker, sortie)
+
+
+def _nettoyer(ticker, serie):
+    """
+    Defauts connus des series de Yahoo, corriges ou signales avant tout calcul :
+      * meme date deux fois (la barre du jour est parfois repetee) : la derniere est gardee ;
+      * unite qui change en cours de serie (pence et livres, facteur 100) : controles.unifier_unite ;
+      * seance isolee aberrante : ecartee pour un change ; pour un titre ou une crypto, seulement
+        si les barres horaires de ce jour-la la dementent (un vrai mouvement est garde).
+    """
+    if len(set(serie["dates"])) != len(serie["dates"]):
+        par_date = dict(zip(serie["dates"], serie["prix"]))
+        serie = dict(serie, dates=sorted(par_date), prix=[par_date[d] for d in sorted(par_date)])
+    serie = controles.unifier_unite(serie, ticker)
     if ticker.upper().endswith("=X"):
-        # Change : une seance isolee aberrante (barre erronee de la source) est ecartee
-        sortie = controles.retirer_pics(sortie, ticker, "clôtures quotidiennes")
-    return sortie
+        return controles.retirer_pics(serie, ticker, "clôtures quotidiennes")
+    return controles.retirer_pics(serie, ticker, "clôtures quotidiennes", dementi=lambda jour, prix: _dementi(ticker, jour, prix))
+
+
+def _dementi(ticker, jour, prix):
+    """True si les barres horaires de `jour` contredisent cette cloture ; None si on ne peut pas savoir."""
+    if jour < time.strftime("%Y-%m-%d", time.gmtime(time.time() - 700 * 86400)):
+        return None                          # Yahoo ne garde les barres horaires que deux ans
+    cle = "dementi:%s:%s:%.6g" % (ticker, jour, prix)
+    connu = reseau.lire_cache(cle, 30 * 86400)
+    if connu is not None:
+        return connu.get("dementi")
+    try:
+        barres = _barres(ticker, "2y", "60m")["barres"]
+    except Exception:
+        return None
+    du_jour = [p for fin, p in barres if time.strftime("%Y-%m-%d", time.gmtime(fin - 1800)) == jour]
+    verdict = not (min(du_jour) * 0.97 <= prix <= max(du_jour) * 1.03) if du_jour else None
+    reseau.ecrire_cache(cle, {"dementi": verdict})
+    return verdict
 
 
 # ---------------------------------------------------------------------------
@@ -936,12 +1005,24 @@ def taux_change(depuis, vers):
         except Exception:
             taux = None
 
+    taux = _change_verifie(depuis, vers, taux)[0]
     if not taux:
         # Repli historique de ce module : 1,0. On ne le met PAS en cache,
         # sinon taux_change_detail() le prendrait pour un vrai taux.
         return 1.0 * facteur
     reseau.ecrire_cache(cle, taux)
     return taux * facteur
+
+
+def _change_verifie(depuis, vers, taux):
+    """Taux de Yahoo confronte au taux officiel de la BCE : (taux, date BCE si remplace)."""
+    retenu, date_bce, ecart = secours.confronter_change(depuis, vers, taux)
+    if date_bce:
+        controles.signaler("change", "%s%s" % (depuis, vers),
+                           "Taux Yahoo absent : taux officiel de la BCE utilisé" if not taux else
+                           "Taux Yahoo écarté (trop loin du taux officiel de la BCE, utilisé à sa place)",
+                           yahoo=taux, bce=retenu, date=date_bce, ecart_pct=ecart)
+    return retenu, date_bce
 
 
 def taux_change_detail(depuis, vers):
@@ -977,6 +1058,10 @@ def taux_change_detail(depuis, vers):
             lu, ecarte = controles.dernier_taux_plausible(paire, h["prix"])
             if lu:
                 taux = 1.0 / lu if inverse else lu
+                officiel, date_bce = _change_verifie(depuis, vers, taux)
+                if date_bce:
+                    return {"taux": officiel * facteur, "perime": False, "horodatage": None,
+                            "source": "BCE", "date_bce": date_bce, "ecarte_bce": True}
                 if not ecarte and not h.get("perime"):
                     reseau.ecrire_cache(cle, taux)
                 return {"taux": taux * facteur, "perime": bool(ecarte or h.get("perime")),
@@ -984,6 +1069,9 @@ def taux_change_detail(depuis, vers):
         except Exception:
             continue
 
+    officiel, date_bce = _change_verifie(depuis, vers, None)      # Yahoo muet
+    if officiel:
+        return {"taux": officiel * facteur, "perime": False, "horodatage": None, "source": "BCE", "date_bce": date_bce}
     ancien, quand = reseau.lire_cache_perime(cle)
     if ancien:
         return {"taux": ancien * facteur, "perime": True, "horodatage": quand}

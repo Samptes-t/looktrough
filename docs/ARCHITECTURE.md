@@ -22,6 +22,8 @@ connaît l'emplacement des fichiers**.
 | `patrimoine.py` | Comptes et transactions, prix de revient, TWR, XIRR, variation du jour, courbes, réconciliation du gain |
 | `marche.py` | Cotations, historiques, changes, divisions et dividendes ; comble ou signale les trous de la source |
 | `controles.py` | Écarte les cotations et taux invraisemblables, tient le journal des anomalies |
+| `secours.py`, `controle_cours.py` | Secondes sources de cours : BCE, Kraken, Alpha Vantage, EODHD |
+| `securite.py` | Origine des requêtes, politique de contenu, fichiers servis, archives démesurées |
 | `composition.py`, `indices.py` | Ouvrent un ETF et retrouvent la composition de son indice |
 | `risque.py`, `calculs.py` | Volatilité, contributions au risque, corrélations, scénarios de baisse, frontière efficiente |
 | `import_courtiers.py` | Un adaptateur par courtier vers un format commun, avec prévisualisation et dédoublonnage |
@@ -52,6 +54,13 @@ ligne par ligne (latent + réalisé + dividendes − frais). Un écart est affic
 Le navigateur du PC chiffre l'instantané avec une clé dérivée d'une phrase secrète (PBKDF2, 600 000
 itérations, puis AES-256-GCM). Cloudflare ne stocke que le bloc chiffré. Le téléphone le déchiffre et
 demande des cours récents au Worker.
+
+## Sécurité
+
+Le serveur n'écoute que sur `127.0.0.1`, mais tout site ouvert dans le même navigateur peut tenter de le joindre.
+`securite.py` vérifie donc `Host`, `Origin` et `Sec-Fetch-Site`, et répond 403 au reste. `reseau.py` n'accepte que
+HTTPS et ne transmet jamais un jeton à un autre site. La base locale n'est pas chiffrée : cela relève du
+chiffrement du disque.
 
 ## Tests et fabrication
 

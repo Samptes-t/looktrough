@@ -35,6 +35,7 @@ import xml.etree.ElementTree as ET
 import base
 import marche
 import patrimoine
+import securite
 
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 NS_REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
@@ -132,7 +133,7 @@ def lire_classeur(octets):
     devise_excel, categorie_excel, mic, ligne}]. Aucun acces reseau.
     """
     try:
-        archive = zipfile.ZipFile(io.BytesIO(octets))
+        archive = securite.ouvrir_zip(octets)
     except zipfile.BadZipFile:
         raise ErreurImport("Ce fichier n'est pas un classeur .xlsx lisible.")
 

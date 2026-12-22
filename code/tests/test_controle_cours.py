@@ -51,7 +51,7 @@ class TestControler(unittest.TestCase):
         C.enregistrer_cle("abc123.def456")
         with open(chemins.FICHIER_CLES, encoding="utf-8") as f:
             self.assertEqual(json.load(f)["eodhd"], "abc123.def456")
-        self.assertTrue(C.etat()["cle_enregistree"])
+        self.assertTrue([s for s in C.etat()["sources"] if s["id"] == "eodhd"][0]["cle_enregistree"])
         self.assertNotIn("abc123.def456", json.dumps(C.etat()))
         with self.assertRaises(ValueError):
             C.enregistrer_cle("pas une clé !")

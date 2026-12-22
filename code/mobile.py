@@ -29,6 +29,7 @@ Aucun de ces secrets n'est ecrit dans le depot ni dans les journaux.
 import base64
 import json
 import os
+import re
 import secrets
 import time
 import uuid
@@ -396,6 +397,8 @@ def deployer(compte_id, jeton_api):
     jeton_api = (jeton_api or "").strip()
     if not compte_id or not jeton_api:
         raise ErreurMobile("Identifiant de compte et jeton d'API requis.")
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", compte_id):
+        raise ErreurMobile("Identifiant de compte invalide : copiez-le tel quel depuis Cloudflare.")
     kv = base.reglage("mobile_kv")
     if not kv:
         existants = _api("GET", "/accounts/%s/storage/kv/namespaces?per_page=100" % compte_id, jeton_api) or []

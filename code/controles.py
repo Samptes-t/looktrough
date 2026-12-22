@@ -36,6 +36,7 @@ import threading
 import time
 
 import chemins
+import secours
 
 TAILLE_MAX = 400                 # entrees gardees dans le journal
 SEUIL_VARIATION = 20.0           # % : variation du jour a confirmer (actions, ETF)
@@ -123,7 +124,36 @@ def seuil_pic(ticker):
     return SEUIL_PIC
 
 
-def retirer_pics(serie, ticker, source):
+DEVISES_CENTIEMES = ("GBp", "GBX", "GBP", "ILA", "ILS", "ZAc", "ZAR")
+
+
+def unifier_unite(serie, ticker):
+    """
+    Serie dont l'unite change en route : Yahoo melange parfois livres et pence (rapport de 100
+    d'une seance a l'autre). Limite aux devises cotees en centiemes, ou ce rapport ne peut pas
+    etre un vrai mouvement. Tout est ramene a l'unite du DERNIER cours, celle de la cotation.
+    """
+    if serie.get("devise") not in DEVISES_CENTIEMES:
+        return serie
+    prix = list(serie.get("prix") or [])
+    facteur, touches = 1.0, []
+    for i in range(len(prix) - 2, -1, -1):
+        rapport = prix[i + 1] / (prix[i] * facteur)      # prix[i + 1] est deja dans la bonne unite
+        if 60 < rapport < 160:
+            facteur *= 100.0
+        elif 1 / 160.0 < rapport < 1 / 60.0:
+            facteur /= 100.0
+        if facteur != 1.0:
+            prix[i] *= facteur
+            touches.append(serie["dates"][i])
+    if not touches:
+        return serie
+    signaler("unite", ticker, "Cours publiés dans deux unités (livres et pence) : %d séance(s) ramenée(s) à l'unité actuelle"
+             % len(touches), du=touches[-1], au=touches[0])
+    return dict(serie, prix=prix)
+
+
+def retirer_pics(serie, ticker, source, dementi=None):
     """
     Retire d'une serie {"dates", "prix"} les points isoles aberrants : ecart de
     plus de `seuil_pic` % avec le point precedent ET le suivant, dans le meme
@@ -131,6 +161,7 @@ def retirer_pics(serie, ticker, source):
     Un vrai mouvement dure : le point suivant le confirme et rien n'est retire.
     Le dernier point (sans voisin suivant) n'est jamais juge ici : c'est le
     controle des cotations qui s'en charge. Chaque retrait est consigne.
+    `dementi(date, prix)` : seconde lecture ; le point n'est alors retire que si elle le dement.
     """
     dates, prix = list(serie.get("dates") or []), list(serie.get("prix") or [])
     if len(prix) < 3:
@@ -144,6 +175,8 @@ def retirer_pics(serie, ticker, source):
         haut = p / a - 1 > seuil and p / b - 1 > seuil
         bas = 1 - p / a > seuil and 1 - p / b > seuil
         if (haut or bas) and abs(b / a - 1) <= ACCORD_VOISINS / 100.0:
+            if dementi and dementi(dates[i], p) is not True:
+                continue
             garder[i] = False
             signaler("pic", ticker, "Point isolé écarté (%s) : %s le %s, entre %s et %s"
                      % (source, _n(p), dates[i], _n(a), _n(b)), date=dates[i], valeur=p, avant=a, apres=b)
@@ -212,7 +245,28 @@ def _accord(a, b):
         abs(a / b - 1) * 100.0 <= ACCORD_CONFIRMATION
 
 
-def controler_cotation(ticker, q, genre=None, intrajour=None, quotidien=None):
+def _confronter_crypto(ticker, q, autre):
+    """Cours d'une crypto confronte a une plateforme independante (secours.cours_kraken)."""
+    prix, reference = q.get("prix"), autre(ticker) if autre else None
+    if not reference:
+        return q, None
+    if isinstance(prix, (int, float)) and prix > 0 and not q.get("perime"):
+        if abs(prix / reference - 1.0) * 100.0 <= secours.SEUIL_CRYPTO_PCT:
+            return q, None
+        reference = autre(ticker, 5) or reference        # mouvement brutal ? relu a l'instant
+        if abs(prix / reference - 1.0) * 100.0 <= secours.SEUIL_CRYPTO_PCT:
+            return q, None
+        texte = "cours Yahoo %s écarté, valorisé au cours de Kraken %s" % (_n(prix), _n(reference))
+    else:
+        texte = "Yahoo ne donne pas de cours à jour, valorisé au cours de Kraken %s" % _n(reference)
+    signaler("cotation", ticker, "Crypto : " + texte, yahoo=prix, kraken=reference)
+    veille = q.get("cloture_veille")
+    pct = (reference / veille - 1.0) * 100.0 if veille and abs(reference / veille - 1.0) < 0.35 and not q.get("perime") else None
+    return dict(q, prix=reference, prix_ecarte=prix, cours_controle="Kraken", perime=False, variation_jour_pct=pct,
+                variation_jour=reference - veille if pct is not None else None), "%s : %s." % (ticker, texte)
+
+
+def controler_cotation(ticker, q, genre=None, intrajour=None, quotidien=None, autre=None):
     """
     Cotation verifiee : (cotation, alerte ou None).
 
@@ -226,7 +280,12 @@ def controler_cotation(ticker, q, genre=None, intrajour=None, quotidien=None):
         devient n.d. et une alerte le dit ;
       * aucune lecture independante : la ligne garde son cours, variation n.d.,
         signalee « à vérifier ».
+    `autre(ticker, fraicheur)` : cours d'une crypto sur une autre plateforme, compare a chaque fois.
     """
+    if est_crypto(ticker, genre):
+        q, alerte = _confronter_crypto(ticker, q, autre)
+        if alerte:
+            return q, alerte
     motif = motif_suspect(ticker, q, genre)
     if not motif:
         return q, None

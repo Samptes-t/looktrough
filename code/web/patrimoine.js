@@ -1769,7 +1769,7 @@ document.addEventListener('DOMContentLoaded', demarrerPatrimoine);
 
 
 /* ===============================================================
-   Contrôle des cours : seconde source (EODHD), clé personnelle
+   Contrôle des cours : secondes sources (Alpha Vantage, EODHD, Kraken, BCE)
    =============================================================== */
 async function dessinerControleCours(resultat) {
   var zone = q('#carte-controle-cours');
@@ -1777,23 +1777,28 @@ async function dessinerControleCours(resultat) {
   var E;
   try { E = await appel('/api/controle-cours'); } catch (e) { zone.innerHTML = '<p class="message erreur">' + echapper(e.message) + '</p>'; return; }
   var R = resultat || E.dernier;
-  var h = '<h2>Contrôle des cours (seconde source)</h2>' +
-    '<p class="aide">Compare la dernière clôture de Yahoo à celle d\'<b>EODHD</b>, pour chacune de vos lignes, les plus grosses d\'abord. ' +
-    'Offre gratuite : ' + E.plafond + ' titres par jour. Chaque personne crée <b>sa propre clé</b> sur eodhd.com (inscription par e-mail) ; ' +
-    'elle reste sur ce PC, hors de la base : jamais dans une sauvegarde, un export ou l\'accès mobile.</p>' +
-    '<div class="formulaire"><label class="large">Clé EODHD <input id="cle-eodhd" type="password" autocomplete="off" placeholder="' +
-    (E.cle_enregistree ? 'enregistrée (' + echapper(E.cle_masquee || '') + ') : collez-en une autre pour la remplacer' : 'collez votre clé ici') + '"></label>' +
-    '<button class="bouton" id="cle-eodhd-enregistrer">Enregistrer la clé</button>' +
-    (E.cle_enregistree ? '<button class="bouton fantome" id="cle-eodhd-oublier">Oublier la clé</button>' +
-      '<button class="bouton principal" id="controle-lancer">Contrôler maintenant</button>' : '') + '</div>' +
-    '<p class="aide">Appels utilisés aujourd\'hui : ' + E.appels_aujourdhui + ' / ' + E.plafond + '. Un titre déjà contrôlé depuis moins de 20 h ne coûte rien.</p>';
+  var h = '<h2>Contrôle des cours (secondes sources)</h2>' +
+    '<p class="aide">Compare chaque jour les clôtures de Yahoo à une autre source, et la remplace si Yahoo ne répond plus. ' +
+    '<b>Crypto</b> (Kraken) et <b>changes</b> (BCE) : rien à configurer. <b>Actions et ETF</b> : une clé gratuite suffit, les deux se complètent ' +
+    '(les plus grosses lignes d\'abord). Chaque personne crée <b>ses propres clés</b> (inscription par e-mail) ; ' +
+    'elles restent sur ce PC, hors de la base : jamais dans une sauvegarde, un export ou l\'accès mobile.</p>' +
+    E.sources.map(function (s) {
+      return '<div class="formulaire"><label class="large">Clé ' + echapper(s.nom) + ' <small>(' + echapper(s.site) + ' · ' + s.plafond + ' titres par jour' +
+        (s.cle_enregistree ? ', ' + s.appels_aujourdhui + ' utilisés aujourd\'hui' : '') + ')</small> <input class="cle-source" data-source="' + echapper(s.id) +
+        '" type="password" autocomplete="off" placeholder="' + (s.cle_enregistree ? 'enregistrée (' + echapper(s.cle_masquee || '') + ') : collez-en une autre pour la remplacer' : 'collez votre clé ici') + '"></label>' +
+        '<button class="bouton cle-enregistrer" data-source="' + echapper(s.id) + '">Enregistrer la clé</button>' +
+        (s.cle_enregistree ? '<button class="bouton fantome cle-oublier" data-source="' + echapper(s.id) + '" data-nom="' + echapper(s.nom) + '">Oublier la clé</button>' : '') + '</div>';
+    }).join('') +
+    '<p><button class="bouton principal" id="controle-lancer">Contrôler maintenant</button> <span class="aide">Un titre déjà contrôlé depuis moins de 20 h ne coûte rien.</span></p>';
   if (R && R.lignes) {
-    var etiquettes = { ok: ['verte', 'Concordant'], ecart: ['rouge', 'Écart'], inconnu: ['grise', 'Non couvert'], quota: ['orange', 'Demain'], erreur: ['orange', 'Erreur'] };
+    var etiquettes = { ok: ['verte', 'Concordant'], ecart: ['rouge', 'Écart'], inconnu: ['grise', 'Non couvert'], quota: ['orange', 'Demain'],
+                       erreur: ['orange', 'Erreur'], cle: ['grise', 'Clé absente'] };
+    var cours = function (v) { return vide(v) ? '' : nb(v, v < 10 ? 4 : 2); };
     var col = [
-      { cle: 'nom', titre: 'Titre', rendu: function (r) { return '<b>' + echapper(r.nom || r.ticker) + '</b><br><small>' + echapper(r.ticker) + (r.symbole ? ' · EODHD ' + echapper(r.symbole) : '') + '</small>'; } },
+      { cle: 'nom', titre: 'Titre', rendu: function (r) { return '<b>' + echapper(r.nom || r.ticker) + '</b><br><small>' + echapper(r.ticker) + '</small>'; } },
       { cle: 'date', titre: 'Séance', rendu: function (r) { return r.date ? echapper(dateFr(r.date)) : ''; } },
-      { cle: 'yahoo', titre: 'Yahoo', num: true, rendu: function (r) { return vide(r.yahoo) ? '' : nb(r.yahoo, r.yahoo < 10 ? 4 : 2); } },
-      { cle: 'eodhd', titre: 'EODHD', num: true, rendu: function (r) { return vide(r.eodhd) ? '' : nb(r.eodhd, r.eodhd < 10 ? 4 : 2); } },
+      { cle: 'yahoo', titre: 'Yahoo', num: true, rendu: function (r) { return cours(r.yahoo); } },
+      { cle: 'autre', titre: 'Autre source', num: true, rendu: function (r) { return cours(r.autre) + (r.source ? '<br><small>' + echapper(r.source) + '</small>' : ''); } },
       { cle: 'ecart_pct', titre: 'Écart', num: true, rendu: function (r) { return vide(r.ecart_pct) ? '' : '<b class="' + (r.statut === 'ok' ? 'positif' : 'negatif') + '">' + signe(r.ecart_pct, 2) + '</b>'; } },
       { cle: 'statut', titre: 'Statut', rendu: function (r) {
           var t = etiquettes[r.statut] || ['grise', r.statut];
@@ -1801,24 +1806,28 @@ async function dessinerControleCours(resultat) {
     ];
     var n = { ok: 0, ecart: 0 };
     R.lignes.forEach(function (r) { if (n[r.statut] !== undefined) n[r.statut]++; });
-    h += '<p><b>' + n.ok + '</b> concordant(s), <b class="' + (n.ecart ? 'negatif' : '') + '">' + n.ecart + '</b> écart(s) de plus de ' + nb(R.seuil_pct, 1) +
-      ' % · contrôle du ' + echapper(R.date) + '</p>' + tableauTriable(col, R.lignes, { cle: 'valeur', sens: -1 }, 'compact petit');
+    h += '<p><b>' + n.ok + '</b> concordant(s), <b class="' + (n.ecart ? 'negatif' : '') + '">' + n.ecart + '</b> écart(s) à vérifier · contrôle du ' + echapper(R.date) +
+      ' <span class="aide">(tolérance : ' + nb(R.seuil_pct, 1) + ' % pour un titre, 1 % pour une crypto, 1,5 % pour un change)</span></p>' +
+      tableauTriable(col, R.lignes, { cle: 'valeur', sens: -1 }, 'compact petit');
   }
   zone.innerHTML = h;
-  q('#cle-eodhd-enregistrer').addEventListener('click', async function () {
-    var v = q('#cle-eodhd').value.trim();
-    if (!v) { notifier('Collez d\'abord votre clé.', 'erreur'); return; }
-    try { await poster('/api/controle-cours', { action: 'cle', cle: v }); notifier('Clé enregistrée sur ce PC.', 'succes'); dessinerControleCours(); }
-    catch (e) { notifier(e.message, 'erreur'); }
+  zone.querySelectorAll('.cle-enregistrer').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      var v = zone.querySelector('.cle-source[data-source="' + b.dataset.source + '"]').value.trim();
+      if (!v) { notifier('Collez d\'abord votre clé.', 'erreur'); return; }
+      try { await poster('/api/controle-cours', { action: 'cle', source: b.dataset.source, cle: v }); notifier('Clé enregistrée sur ce PC.', 'succes'); dessinerControleCours(); }
+      catch (e) { notifier(e.message, 'erreur'); }
+    });
   });
-  var oublier = q('#cle-eodhd-oublier');
-  if (oublier) oublier.addEventListener('click', async function () {
-    if (!confirm('Effacer la clé EODHD de ce PC ?')) return;
-    await poster('/api/controle-cours', { action: 'cle', cle: '' }); dessinerControleCours();
+  zone.querySelectorAll('.cle-oublier').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      if (!confirm('Effacer la clé ' + b.dataset.nom + ' de ce PC ?')) return;
+      await poster('/api/controle-cours', { action: 'cle', source: b.dataset.source, cle: '' }); dessinerControleCours();
+    });
   });
   var lancer = q('#controle-lancer');
   if (lancer) lancer.addEventListener('click', async function () {
-    voile(true, 'Contrôle des cours auprès d\'EODHD…');
+    voile(true, 'Contrôle des cours auprès des autres sources…');
     try { dessinerControleCours(await poster('/api/controle-cours', { action: 'lancer' })); }
     catch (e) { notifier(e.message, 'erreur'); }
     voile(false);

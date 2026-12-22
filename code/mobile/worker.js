@@ -35,12 +35,14 @@ function egal(a, b) {
 function json(donnees, code, entetes) {
   return new Response(JSON.stringify(donnees), {
     status: code || 200,
-    headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, entetes || {})
+    headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }, entetes || {})
   });
 }
 
 const SECURITE = {
-  'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'Strict-Transport-Security': 'max-age=31536000',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer'
 };
@@ -119,6 +121,40 @@ export function depuisGraphique(d) {
            pre: null, post: null, source: 'graphique' };
 }
 
+/* Yahoo muet : Kraken (crypto en euros ou dollars) et taux officiel de la BCE (changes vers
+   l'euro), gratuits et sans clé, comme sur le PC (secours.py). Sans clôture de la veille :
+   la variation du jour reste inconnue plutôt que fausse. */
+export function depuisKraken(d, devise) {
+  const r = Object.values((d || {}).result || {})[0];
+  const prix = r && r.c ? nombre(parseFloat(r.c[0])) : null;
+  return prix === null ? null : { prix: prix, veille: null, devise: devise, heure: Math.floor(Date.now() / 1000), decalage: 0,
+    nom: null, place: 'Kraken', etat: null, pre: null, post: null, source: 'Kraken' };
+}
+
+export function depuisBce(xml, devise) {
+  const jour = /time=['"](\d{4}-\d\d-\d\d)['"]/.exec(xml), t = new RegExp("currency=['\"]" + devise + "['\"] rate=['\"]([\\d.]+)['\"]").exec(xml);
+  const taux = t ? nombre(parseFloat(t[1])) : null;
+  if (!jour || !taux || Date.now() - Date.parse(jour[1]) > 7 * 86400e3) return null;
+  return { prix: 1 / taux, veille: null, devise: 'EUR', heure: Math.floor(Date.parse(jour[1] + 'T13:15:00Z') / 1000), decalage: 0,
+    nom: null, place: 'BCE', etat: null, pre: null, post: null, source: 'BCE' };
+}
+
+async function secours(x) {
+  try {
+    const crypto = /^([A-Z0-9]{2,10})-(EUR|USD)$/.exec(x), change = /^([A-Z]{3})EUR=X$/.exec(x);
+    if (crypto) {
+      const base = { BTC: 'XBT', DOGE: 'XDG' }[crypto[1]] || crypto[1];
+      const r = await fetch('https://api.kraken.com/0/public/Ticker?pair=' + base + crypto[2], { cf: { cacheTtl: 60, cacheEverything: true } });
+      return r.ok ? depuisKraken(await r.json(), crypto[2]) : null;
+    }
+    if (change) {
+      const r = await fetch('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml', { cf: { cacheTtl: 3600, cacheEverything: true } });
+      return r.ok ? depuisBce(await r.text(), change[1]) : null;
+    }
+  } catch (e) { /* la source de secours est muette elle aussi */ }
+  return null;
+}
+
 async function cotations(symboles) {
   const sortie = {};
   let erreurQuote = null;
@@ -149,6 +185,7 @@ async function cotations(symboles) {
       const r = await fetch(url, { headers: UA, cf: { cacheTtl: 60, cacheEverything: true } });
       sortie[x] = r.ok ? depuisGraphique(await r.json()) : { erreur: 'HTTP ' + r.status };
     } catch (e) { sortie[x] = { erreur: String(e && e.message || e) }; }
+    if (sortie[x].erreur) sortie[x] = (await secours(x)) || sortie[x];
   }));
   return { cotations: sortie, mode: s && !erreurQuote ? 'quote' : 'graphique', erreur_quote: erreurQuote };
 }

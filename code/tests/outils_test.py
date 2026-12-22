@@ -35,6 +35,8 @@ import patrimoine  # noqa: E402
 if not RESEAU:
     patrimoine.SOURCE_DIVISIONS = lambda ticker: []
     patrimoine.SOURCE_DIVIDENDES = lambda ticker: []
+    import secours  # noqa: E402
+    secours.ACTIF = False
 
 
 def nouvelle_base():

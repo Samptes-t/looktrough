@@ -42,10 +42,12 @@ from concurrent.futures import ThreadPoolExecutor
 
 import base
 import calculs
+import controle_cours
 import controles
 import indices
 import logos
 import marche
+import secours
 
 # Especes negatives de moins de 50 centimes : reste d'arrondi (le courtier arrondit
 # quantite x prix au centime, operation par operation), pas un versement manquant.
@@ -1524,14 +1526,49 @@ def controler_cotations(cotations, genres, alertes):
     """
     sortie = dict(cotations)
     quotidien = lambda t: marche.historique(t, "1mo", ajuste=False)
+    for ticker, genre in genres.items():
+        if not cotations.get(ticker) and controles.est_crypto(ticker, genre):     # absente chez Yahoo : Kraken
+            cotations = dict(cotations, **{ticker: {"ticker": ticker, "type": "CRYPTOCURRENCY", "prix": None, "devise": ticker[-3:]}})
     for ticker, q in cotations.items():
         if not q:
             continue
         verifiee, alerte = controles.controler_cotation(ticker, q, genres.get(ticker), marche.historique_intrajour,
-                                                        quotidien)
-        sortie[ticker] = verifiee
+                                                        quotidien, secours.cours_kraken)
+        sortie[ticker] = verifiee if verifiee.get("prix") is not None or q.get("prix") is not None else None
         if alerte:
             alertes.append(alerte)
+    return sortie
+
+
+def secourir_titres(cotations, detenues, alertes):
+    """
+    Action ou ETF sans cotation a jour chez Yahoo : derniere cloture d'une seconde source
+    (controle_cours, si une cle est enregistree), quand elle est plus recente que le dernier
+    cours connu. Datee et signalee ; la variation du jour reste inconnue (n.d.).
+    """
+    sortie, a_lire = dict(cotations), []
+    for _, l in detenues:
+        i, q = l["instrument"], cotations.get(l["instrument"]["ticker"]) or {}
+        genre = (i.get("type") or "").upper()
+        if (q.get("prix") is not None and not q.get("perime")) or genre in GENRES_SANS_DIVISION:
+            continue
+        if q.get("prix") is not None:
+            connu = {"prix": q["prix"], "devise": q.get("devise"), "date": marche.jour_paris(q["heure_cotation"])
+                     if q.get("heure_cotation") else "0000-00-00"}
+        else:
+            connu = dernier_cours_connu(i["ticker"])
+        if not connu or "importé" in connu.get("source", ""):       # cours choisi par l'utilisateur
+            continue
+        s = controle_cours.cours_secours(i["ticker"], genre, connu["prix"], connu["date"])
+        if not s:
+            a_lire.append((i["ticker"], genre))
+            continue
+        sortie[i["ticker"]] = dict(q, ticker=i["ticker"], nom=q.get("nom") or i.get("nom"), type=q.get("type") or genre, prix=s["prix"],
+                                   devise=connu.get("devise") or i.get("devise"), cours_controle=s["source"], perime=True,
+                                   seance_du_jour=None, variation_jour=None, variation_jour_pct=None, cloture_veille=None)
+        alertes.append("%s : Yahoo ne donne pas de cours à jour, valorisé à la clôture du %s (%s) ; variation du jour n.d."
+                       % (i["ticker"], "/".join(reversed(s["date"].split("-"))), s["source"]))
+    controle_cours.demander_secours(a_lire)
     return sortie
 
 
@@ -1707,9 +1744,19 @@ def tableau_de_bord(fx_historique=_fx_historique_reseau, infos=None, historique=
         if c.get("ecarte"):
             alertes.append("Change %s → EUR : dernier taux lu invraisemblable, écarté ; taux de la séance "
                            "précédente utilisé (voir Données et sauvegardes › Contrôles)." % devise)
+        elif c.get("source") == "BCE":
+            alertes.append("Change %s → EUR : %s, taux officiel de la BCE du %s utilisé."
+                           % (devise, "taux Yahoo invraisemblable" if c.get("ecarte_bce") else "Yahoo ne répond pas",
+                              "/".join(reversed(c["date_bce"].split("-")))))
     if infos is None:
         cotations = controler_cotations(cotations, {l["instrument"]["ticker"]: l["instrument"].get("type")
                                                     for _, l in detenues}, alertes)
+        cotations = secourir_titres(cotations, detenues, alertes)
+        ecarts = controle_cours.ecarts_recents()
+        for t in sorted({l["instrument"]["ticker"] for _, l in detenues} & set(ecarts)):
+            alertes.append("%s : la clôture du %s diffère de %+.1f %% entre Yahoo et %s (voir Données et sauvegardes › "
+                           "Contrôle des cours)." % (t, "/".join(reversed(ecarts[t]["date"].split("-"))),
+                                                     ecarts[t]["ecart_pct"], ecarts[t]["source"]))
         for t, q in list(cotations.items()):     # la crypto cote la nuit : son cours de minuit a Paris
             if q and q.get("type") == "CRYPTOCURRENCY" and q.get("seance_du_jour"):
                 cotations[t] = dict(q, prix_minuit=marche.cours_a_minuit(t))
@@ -2067,7 +2114,7 @@ def _ligne_valorisee(etat, l, cotations, profils, changes, avec_note, alertes, m
         "differe_minutes": q.get("differe_minutes"),
         "cours_perime": bool(q.get("perime")),
         "horodatage_cache": q.get("horodatage_cache"),
-        "source_cours": "Yahoo Finance" if q else (
+        "source_cours": (q["cours_controle"] if q.get("cours_controle") in controle_cours.NOMS.values() else "Yahoo Finance") if q else (
             "Dernier cours connu du %s, %s (plus coté chez Yahoo)" % (prix_estime, hors_cote["source"]) if hors_cote else
             "Dernière transaction du %s (aucune cotation publique)" % prix_estime if prix_estime else None),
         "prix_estime": prix_estime,

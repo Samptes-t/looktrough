@@ -421,10 +421,14 @@ pour que vous n'ayez jamais à le ressaisir.
   `%LOCALAPPDATA%\Looktrough\sauvegardes` par défaut. Ce dossier est modifiable
   dans *Patrimoine → Contrôles et sauvegardes → Données et sauvegardes* ; ces fichiers sont lisibles en clair
   par quiconque accède au dossier choisi.
-- Les connexions sortantes vont chercher des données **publiques** : cours (Yahoo),
+- Le serveur refuse les ordres venus d'un autre site ouvert dans votre navigateur.
+- Les connexions sortantes vont chercher des données **publiques** : cours (Yahoo ;
+  BCE et Kraken en contrôle ; Alpha Vantage et EODHD si vous ajoutez une clé),
   compositions (State Street, Wikipedia), macro (OCDE), rapports annuels (SEC).
   Elles contiennent les codes des titres consultés, jamais vos quantités ni vos
   montants.
+- La base et les sauvegardes ne sont **pas chiffrées sur le disque** : activez le
+  chiffrement de l'appareil dans Windows (ou FileVault sur Mac) si le PC peut être volé.
 - **Accès mobile** (facultatif, *Imports → Accès mobile*) : le PC n'est jamais
   ouvert sur Internet. Un instantané est **chiffré dans le navigateur du PC**
   (AES-256-GCM, clé tirée de votre phrase secrète) puis déposé chez Cloudflare,
