@@ -1966,6 +1966,22 @@ def volatilite_30j(ticker, historique=None):
     return calculs.volatilite_annualisee(calculs.rendements(prix))
 
 
+def mouvement_moyen(gains, base):
+    """
+    Mouvement moyen des titres : moyenne des variations de chaque titre EN VALEUR ABSOLUE,
+    ponderee par sa valeur a la veille = somme(|gain du titre|) / valeur de la veille.
+
+    Repond a « le capital n'a presque pas bouge : journee calme, ou fortes variations qui se
+    compensent ? ». Meme denominateur que la variation du capital, donc comparable : toujours
+    superieur ou egal a |variation|, et hausses - baisses = gain net.
+    `gains` : un gain en euros par TITRE (un titre detenu dans deux enveloppes n'en fait qu'un).
+    """
+    hausses = sum(g for g in gains if g > 0)
+    baisses = -sum(g for g in gains if g < 0)
+    return {"mouvement_pct": (hausses + baisses) / base * 100.0 if base and base > 1e-9 else None,
+            "hausses": hausses, "baisses": baisses}
+
+
 def _variation(lignes):
     """Variation du jour en euros et en %, sur les lignes dont on connait le cours de minuit."""
     connues = [l for l in lignes if l.get("variation_jour_eur") is not None]
@@ -1974,7 +1990,11 @@ def _variation(lignes):
     veille = sum(l["valeur"] - l["variation_jour_eur"] if l.get("base_jour") is None else l["base_jour"] for l in connues)
     euros = sum(l["variation_jour_eur"] for l in connues)
     total = sum(l["valeur"] for l in lignes if l["valeur"] is not None)
+    par_titre = {}
+    for l in connues:
+        par_titre[l["ticker"]] = par_titre.get(l["ticker"], 0.0) + l["variation_jour_eur"]
     return {"euros": euros, "pct": euros / veille * 100.0 if veille else None,
+            **mouvement_moyen(par_titre.values(), veille),
             "change": sum(l.get("variation_jour_change_eur") or 0.0 for l in connues),
             "couverture": sum(l["valeur"] for l in connues) / total * 100.0 if total else None}
 
@@ -2717,6 +2737,40 @@ def periodes_stress_reelles(variations, indices_axe, valeur_titres, investi_titr
     return sortie
 
 
+def mouvements_quotidiens(variations, positions, titres):
+    """
+    Ajoute a chaque perimetre de variations_quotidiennes() le mouvement moyen des titres de
+    chaque jour (voir mouvement_moyen) : "mouvement", "hausses", "baisses".
+
+    `titres` : {enveloppe: (valeurs, investis)}, chacun {titre: [par jour de l'axe]} ; gain d'un
+    titre = variation de valeur - argent net investi dans la journee (frais et dividendes compris).
+    `positions` : place de chaque jour garde sur l'axe complet. Jour sans variation connue : None.
+    """
+    def gains(codes, i):
+        g = {}
+        for c in codes:
+            valeurs, investis = titres[c]
+            for iid, v in valeurs.items():
+                x = investis[iid]
+                d = (v[i] - x[i]) - ((v[i - 1] - x[i - 1]) if i else 0.0)
+                if d:
+                    g[iid] = g.get(iid, 0.0) + d
+        return g.values()
+
+    for serie, codes in [(variations["capital"], list(titres))] + [
+            (variations["comptes"][c], [c]) for c in variations["comptes"] if c in titres]:
+        jours = []
+        for k, i in enumerate(positions):
+            pct, eur, base = serie["pct"][k], serie["eur"][k], serie["base"][k]
+            jours.append(None if pct is None or eur is None else mouvement_moyen(gains(codes, i), base))
+        serie["mouvement"] = [j and j["mouvement_pct"] for j in jours]
+        serie["hausses"] = [j and j["hausses"] for j in jours]
+        serie["baisses"] = [j and j["baisses"] for j in jours]
+    for serie in [variations["capital"]] + list(variations["comptes"].values()):
+        serie.pop("base", None)
+    return variations
+
+
 def variations_quotidiennes(axe, total, apports, par_compte, apports_compte):
     """
     Variation de CHAQUE jour, pour le capital et chaque enveloppe, sur la serie
@@ -2732,24 +2786,31 @@ def variations_quotidiennes(axe, total, apports, par_compte, apports_compte):
     Seuls les jours ou au moins une enveloppe a une valeur sont gardes.
     """
     def serie(valeurs, flux):
-        pct, eur = [], []
+        pct, eur, bases = [], [], []
+        ouverte = False                      # une valeur a deja ete connue
         for i in range(len(axe)):
             v, v0 = valeurs[i], (valeurs[i - 1] if i else None)
             apport = flux[i] - (flux[i - 1] if i else 0.0)
-            if v is not None and v0 is None and apport > 1e-9:
+            # Apres un TROU (cours inconnu la veille), un achat n'ouvre pas l'enveloppe : le gain
+            # du jour est inconnu. Le compter contre le seul achat donnait des +400 %.
+            premier, ouverte = v is not None and not ouverte, ouverte or v is not None
+            if premier and v0 is None and apport > 1e-9:
                 # Premier jour de l'enveloppe : resultat du soir contre l'argent
                 # apporte (comme indice_performance) ; les sommes tombent juste
                 eur.append(v - apport)
                 pct.append((v - apport) / apport * 100.0)
+                bases.append(apport)
                 continue
             if v is None or v0 is None or v0 <= 1e-9:
                 pct.append(None)
                 eur.append(None)
+                bases.append(None)
                 continue
             g = v - v0 - apport
             eur.append(g)
             pct.append(g / v0 * 100.0)
-        return {"pct": pct, "eur": eur}
+            bases.append(v0)
+        return {"pct": pct, "eur": eur, "base": bases}
     capital = serie(total, apports)
     comptes = {c: serie(par_compte[c], apports_compte[c]) for c in par_compte}
     garde = [i for i in range(len(axe)) if total[i] is not None]
@@ -3481,6 +3542,7 @@ def historique_capital(fx_historique=_fx_historique_reseau, historique=None, poi
     # perte d'un titre sur une fenetre = variation de valeur - argent ajoute pendant la fenetre.
     valeur_titres = {i: [0.0] * len(axe) for i in instruments_suivis}
     investi_titres = {i: [0.0] * len(axe) for i in instruments_suivis}
+    titres_compte = {}          # les memes, enveloppe par enveloppe (mouvement moyen des titres)
     # Repartition ENTRE cryptos (vue « Cryptos » de l'evolution de la repartition) : valeur de
     # chaque crypto-actif, toutes enveloppes ; un jour au cours inconnu reste un trou (None).
     valeur_crypto = {i: [0.0] * len(axe) for i, c in classes.items() if c == "Crypto"}
@@ -3494,6 +3556,7 @@ def historique_capital(fx_historique=_fx_historique_reseau, historique=None, poi
         a_appliquer = sorted(inits.items(), key=lambda x: x[1]["date_reference"])
         mouvements = sorted(e["transactions"], key=lambda t: (cle_mouvement(t), t["id"]))
         quantites, prix_tx, investi = {}, {}, {}
+        valeurs_t, investis_t = titres_compte.setdefault(code, ({}, {}))
         especes, flux_cumul, k = 0.0, 0.0, 0
         valeurs, compo, flux_c, flux_p = [], [], [], []
         a_recevoir_compte[code] = [0.0] * len(axe)
@@ -3577,9 +3640,11 @@ def historique_capital(fx_historique=_fx_historique_reseau, historique=None, poi
                     parts[classes[iid]] = parts.get(classes[iid], 0.0) + vt
                     if iid in valeur_titres:
                         valeur_titres[iid][i_date] += vt
+                        valeurs_t.setdefault(iid, [0.0] * len(axe))[i_date] = vt
             for iid, x in investi.items():
                 if iid in investi_titres:
                     investi_titres[iid][i_date] += x
+                    investis_t.setdefault(iid, [0.0] * len(axe))[i_date] = x
             valeurs.append(None if inconnu else v)
             compo.append(None if inconnu else parts)
             flux_c.append(flux_cumul)
@@ -3648,6 +3713,10 @@ def historique_capital(fx_historique=_fx_historique_reseau, historique=None, poi
     variations = variations_quotidiennes(axe, total, apports_perf, par_compte, apports_perf_compte)
     baisses_reelles = {"capital": baisse_reelle(variations["dates"], variations["capital"]["pct"], variations["capital"]["eur"])}
     position = {d: j for j, d in enumerate(axe)}
+    for valeurs_t, investis_t in titres_compte.values():      # recu gratuitement, ou jamais valorise
+        for iid in set(valeurs_t) ^ set(investis_t):
+            (valeurs_t if iid in investis_t else investis_t)[iid] = [0.0] * len(axe)
+    mouvements_quotidiens(variations, [position[d] for d in variations["dates"]], titres_compte)
     controles = periodes_decouvert(axe, especes_compte)
     stress_reel = periodes_stress_reelles(variations, [position[d] for d in variations["dates"]], valeur_titres,
                                           investi_titres, instruments_suivis)

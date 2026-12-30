@@ -247,6 +247,7 @@ input:focus, select:focus { outline: 2px solid var(--cyan); outline-offset: -1px
 .tuile b.positif { color: var(--vert); } .tuile b.negatif { color: var(--rouge); }
 .tuile b { font-size: var(--t-l); margin: 2px 0; }
 .onglets.periodes { margin: var(--e3) 0 var(--e1); padding: 0; }
+.mouvement { margin: var(--e2) 0 0; line-height: 1.5; }
 .grille { margin-bottom: var(--e3); }
 .grille.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: var(--e2); }
 .repartition { display: flex; align-items: center; gap: var(--e4); }
@@ -270,7 +271,7 @@ button.ligne-actif { font: inherit; cursor: pointer; }
 .barre-tri .onglets { margin: 0; padding: 0; }
 
 /* Positions : variation de la dernière séance, état de la place */
-.var-seance { display: inline-flex; align-items: center; gap: 5px; }
+.var-seance { display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; }
 .var-seance.passee .var { opacity: .5; }
 .point-marche { width: 6px; height: 6px; border-radius: 50%; background: var(--faible); display: inline-block; flex: none; }
 .point-marche.ouvert { background: var(--vert); box-shadow: 0 0 0 3px var(--vert-fond); }

@@ -4,7 +4,7 @@
    reste illisible sans la clé de l'appareil. Les appels /api ne sont jamais
    servis depuis ce cache-ci. */
 
-var VERSION = 'looktrough-app-24';
+var VERSION = 'looktrough-app-25';
 var FICHIERS = ['./', 'index.html', 'mobile.js', 'mobile.css', 'chiffrement.js', 'theme.js', 'manifest.webmanifest', 'icone.svg',
                 'icone-192.png', 'icone-512.png'];
 

@@ -149,7 +149,7 @@ function bandeauEnveloppe(P, e, lignes) {
     '<p class="aide">' + echapper(e.nom || e.type || '') + (e.courtier_nom ? ' chez <b>' + echapper(e.courtier_nom) + '</b>' : '') +
     (p.depuis ? ' · depuis le ' + echapper(dateFr(p.depuis)) : '') + ' · ' + lignes.length + ' ligne(s)</p></div>' +
     '<div class="valeur-enveloppe"><span class="montant">' + euros(e.valeur, 2) + '</span>' +
-    '<span class="sous">' + pastille(v.pct) + ' ' + signeNd(v.euros, 2, ' €') + ' <span class="aide">aujourd\'hui</span></span>' +
+    '<span class="sous">' + pastille(v.pct) + ' ' + signeNd(v.euros, 2, ' €') + ' <span class="aide">aujourd\'hui</span></span>' + ligneMouvement(v) +
     '<span class="aide">' + pctNd(e.poids, 1) + ' du patrimoine</span></div></div>';
   h += '<div class="chiffres-enveloppe">' +
     chiffreEnveloppe('Performance (TWR)', p.disponible ? signeNd(p.twr, 2) : 'n.d.', p.depuis ? 'depuis le ' + echapper(dateFr(p.depuis)) : echapper(p.raison || ''),

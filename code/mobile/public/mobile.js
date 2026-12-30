@@ -503,10 +503,10 @@ function variationListe(v) {
 
 function totaux() {
   var parCompte = {}, jours = {}, total = 0, frais = 0, n = 0, inconnues = [];
-  var global = { euros: 0, base: 0, n: 0 };
-  function compter(compte, j) {
-    var c = jours[compte] || (jours[compte] = { euros: 0, base: 0, n: 0 });
-    [c, global].forEach(function (x) { x.euros += j.euros; x.base += j.base; x.n++; });
+  var global = { euros: 0, base: 0, n: 0, titres: {} };
+  function compter(compte, j, ticker) {
+    var c = jours[compte] || (jours[compte] = { euros: 0, base: 0, n: 0, titres: {} });
+    [c, global].forEach(function (x) { x.euros += j.euros; x.base += j.base; x.n++; x.titres[ticker] = (x.titres[ticker] || 0) + j.euros; });
   }
   M.donnees.lignes.forEach(function (l) {
     var v = valeurLigne(l);
@@ -514,19 +514,34 @@ function totaux() {
     total += v.valeur; n++;
     if (v.frais) frais++;
     parCompte[l.compte] = (parCompte[l.compte] || 0) + v.valeur;
-    if (v.jour) compter(l.compte, v.jour);
+    if (v.jour) compter(l.compte, v.jour, l.ticker);
     else if (!l.est_especes && !l.prix_estime) inconnues.push(l.ticker);
   });
   ventesDuJour().forEach(function (l) {        // entièrement vendu aujourd'hui : sa journée compte
     var R = reperesJour(l), j = R ? calculJour(0, null, null, R.prix0, R.fx0, mouvementsDe(l))
       : (vide(l.variation_jour_eur) ? null : { euros: l.variation_jour_eur, base: l.base_jour || 0 });
-    if (j) compter(l.compte, j); else inconnues.push(l.ticker);
+    if (j) compter(l.compte, j, l.ticker); else inconnues.push(l.ticker);
   });
-  function resume(x) { return x && x.n ? { euros: x.euros, pct: x.base ? x.euros / x.base * 100 : null } : { euros: null, pct: null }; }
+  function resume(x) {
+    if (!x || !x.n) return { euros: null, pct: null };
+    // Mouvement moyen des titres : même règle que patrimoine.mouvement_moyen
+    var hausses = 0, baisses = 0;
+    Object.keys(x.titres).forEach(function (t) { if (x.titres[t] > 0) hausses += x.titres[t]; else baisses -= x.titres[t]; });
+    return { euros: x.euros, pct: x.base ? x.euros / x.base * 100 : null,
+             mouvement: x.base ? (hausses + baisses) / x.base * 100 : null, hausses: hausses, baisses: baisses };
+  }
   var variationCompte = {}, G = resume(global);
   Object.keys(jours).forEach(function (c) { variationCompte[c] = resume(jours[c]); });
-  return { total: total, parCompte: parCompte, variationCompte: variationCompte, variation: G.euros, variationPct: G.pct,
+  return { total: total, parCompte: parCompte, variationCompte: variationCompte, variation: G.euros, variationPct: G.pct, jour: G,
            inconnues: inconnues, frais: frais, lignes: n };
+}
+
+/* Capital presque immobile : journée calme, ou variations qui se compensent ? */
+function ligneMouvement(V) {
+  if (!V || vide(V.mouvement)) return '';
+  return '<p class="petit mouvement">Mouvement moyen des titres : <b>' + nb(V.mouvement, 2) + ' %</b>' +
+    (V.mouvement < 0.005 || vide(V.pct) ? '' : ' · compensé à ' + nb(Math.max(0, 1 - Math.abs(V.pct) / V.mouvement) * 100, 0) + ' %') +
+    '<br>Hausses <span class="positif">+' + nb(V.hausses, 2) + ' €</span> · baisses <span class="negatif">' + (V.baisses >= 0.005 ? '−' : '') + nb(V.baisses, 2) + ' €</span></p>';
 }
 
 /* ===============================================================
@@ -803,7 +818,7 @@ function ecranAccueil() {
   // 1. Valeur totale, variation du jour, courbe
   h += '<div class="carte"><div class="titre-section"><span class="libelle-kpi">Valeur totale</span>' +
     '<span class="petit">' + T.frais + '/' + T.lignes + ' au cours frais</span></div>' +
-    '<div class="montant">' + eur(T.total) + '</div>' + pastilleVar(T.variationPct, T.variation, true) + '<span class="petit"> aujourd\'hui</span>' + noteInconnues(T);
+    '<div class="montant">' + eur(T.total) + '</div>' + pastilleVar(T.variationPct, T.variation, true) + '<span class="petit"> aujourd\'hui</span>' + noteInconnues(T) + ligneMouvement(T.jour);
   if (jour || (H && H.disponible)) {
     var vue = reglagesCourbe().vue;
     h += '<div class="barre-courbe"><div class="onglets puces periodes">' + periodesCourbe(D).map(function (p) {
@@ -841,7 +856,11 @@ function ecranAccueil() {
         '<span class="cours">' + pilule(v.pct) + '<span class="hs ' + (vide(v.euros) ? '' : (v.euros >= 0 ? 'positif' : 'negatif')) + '">' +
         (vide(v.euros) ? '' : (v.euros > 0 ? '+' : '') + nb(v.euros, 2) + ' €') + '</span></span></button></li>';
     }).join('') + '</ul></div>';
-  // 4. Répartition : écran dédié (deuxième onglet)
+  // 4. Positions : toutes, ou celles d'une enveloppe (même choix que l'onglet Positions)
+  var S = positionsChoisies(T);
+  h += '<div class="titre-section"><h2>Positions</h2><span class="petit">' + S.lignes.length + ' ligne(s)</span></div>' + choixEnveloppe(S) +
+    blocLignes(S.lignes, S.total, S.choix === 'TOUS' ? 'le capital' : 'l\'enveloppe');
+  // 5. Répartition : écran dédié (deuxième onglet)
   h += '<p class="petit">Analyse lourde (transparence, ratios) du ' + e(new Date(D.genere_le).toLocaleString('fr-FR')) +
     ' : dernière synchronisation du PC.' + (P.exclus && P.exclus.length ? ' Hors calculs : ' + P.exclus.map(function (x) { return e(x.nom); }).join(', ') + '.' : '') + '</p>';
   return h;
@@ -893,23 +912,29 @@ function ecranRepartition() {
   return h;
 }
 
-function ecranPositions() {
-  var D = M.donnees, T = totaux();
-  var comptes = D.patrimoine.enveloppes.filter(function (x) { return x.nombre_lignes; });
+/* Lignes de l'enveloppe choisie (ou toutes), des plus grosses aux plus petites. */
+function positionsChoisies(T) {
+  var D = M.donnees, comptes = D.patrimoine.enveloppes.filter(function (x) { return x.nombre_lignes; });
   var choix = M.envPositions && comptes.some(function (c) { return c.code === M.envPositions; }) ? M.envPositions : 'TOUS';
-  var lignes = D.lignes.filter(function (l) { return choix === 'TOUS' || l.compte === choix; })
-    .map(function (l) { return { l: l, v: valeurLigne(l) }; })
-    .sort(function (a, b) { return (b.v.valeur || 0) - (a.v.valeur || 0); });
-  var total = choix === 'TOUS' ? T.total : (T.parCompte[choix] || 0);
-  var V = choix === 'TOUS' ? { pct: T.variationPct, euros: T.variation } : (T.variationCompte[choix] || {});
-  var h = bandeauFraicheur() + '<div class="tete-ecran"><h2>Positions</h2></div>' +
-    '<div class="onglets" role="tablist">' + [{ code: 'TOUS', lib: 'Tous' }].concat(comptes.map(function (c) { return { code: c.code, lib: c.code }; })).map(function (c) {
-      return '<button role="tab" aria-selected="' + (c.code === choix) + '" data-env="' + e(c.code) + '"' + (c.code === choix ? ' class="actif"' : '') + '>' + e(c.lib) + '</button>';
-    }).join('') + '</div>';
+  return { comptes: comptes, choix: choix, total: choix === 'TOUS' ? T.total : (T.parCompte[choix] || 0),
+           lignes: D.lignes.filter(function (l) { return choix === 'TOUS' || l.compte === choix; })
+             .map(function (l) { return { l: l, v: valeurLigne(l) }; })
+             .sort(function (a, b) { return (b.v.valeur || 0) - (a.v.valeur || 0); }) };
+}
+function choixEnveloppe(S) {
+  return '<div class="onglets" role="tablist">' + [{ code: 'TOUS', lib: 'Tous' }].concat(S.comptes.map(function (c) { return { code: c.code, lib: c.code }; })).map(function (c) {
+    return '<button role="tab" aria-selected="' + (c.code === S.choix) + '" data-env="' + e(c.code) + '"' + (c.code === S.choix ? ' class="actif"' : '') + '>' + e(c.lib) + '</button>';
+  }).join('') + '</div>';
+}
+
+function ecranPositions() {
+  var T = totaux(), S = positionsChoisies(T), choix = S.choix;
+  var V = choix === 'TOUS' ? T.jour : (T.variationCompte[choix] || {});
+  var h = bandeauFraicheur() + '<div class="tete-ecran"><h2>Positions</h2></div>' + choixEnveloppe(S);
   h += '<div class="carte"><span class="libelle-kpi">' + (choix === 'TOUS' ? 'Toutes les enveloppes' : e(choix)) + '</span>' +
-    '<div class="montant">' + eur(total) + '</div>' + pastilleVar(V.pct, V.euros, false) + '<span class="petit"> aujourd\'hui · ' + lignes.length + ' ligne(s)</span></div>';
-  h += blocLignes(lignes, total, choix === 'TOUS' ? 'le capital' : 'l\'enveloppe');
-  return h;
+    '<div class="montant">' + eur(S.total) + '</div>' + pastilleVar(V.pct, V.euros, false) + '<span class="petit"> aujourd\'hui · ' + S.lignes.length + ' ligne(s)</span>' +
+    ligneMouvement(V) + '</div>';
+  return h + blocLignes(S.lignes, S.total, choix === 'TOUS' ? 'le capital' : 'l\'enveloppe');
 }
 
 /* Liste des lignes (positions, page d'une enveloppe) : valeur au cours frais, poids, +/- depuis PRU. */
@@ -922,10 +947,10 @@ function blocLignes(lignes, total, poidsDans) {
     return '<li><div class="ligne-actif sans-courbe"' + (l.est_especes ? '' : ' role="button" tabindex="0" data-ouvrir="' + e(l.ticker) + '" data-nom="' + e(l.nom) + '"') + '>' +
       (l.est_especes ? '<span class="monogramme" style="background:var(--faible)">€</span>' : monogramme(l.ticker)) +
       '<span class="ident"><span class="nom">' + e(l.nom) + '</span>' +
-      '<span class="tick">' + eur(v.valeur) + ' · ' + pct(poids) + (vide(pvPct) ? '' : ' · <span class="' + (pvPct >= 0 ? 'positif' : 'negatif') + '">' + (pvPct > 0 ? '+' : '') + nb(pvPct, 1) + ' % depuis PRU</span>') + '</span></span>' +
+      '<span class="tick">' + eur(v.valeur) + ' · ' + pct(poids) + (vide(pvPct) ? '' : ' · <span class="' + (pvPct >= 0 ? 'positif' : 'negatif') + '">' + (pvPct > 0 ? '+' : '') + nb(pvPct, 1) + ' %</span>') + '</span></span>' +
       '<span class="cours">' + (l.est_especes ? '' : prixCourt(v.prix) + (v.frais || vide(v.prix) ? '' : '*') + variationListe(v)) + '</span></div></li>';
   }).join('') + '</ul><p class="note-liste">Poids dans ' + poidsDans +
-    '. Variation de la dernière séance : point vert, place ouverte ; grisée, séance passée (non comptée aujourd\'hui). * cours de l\'analyse du PC.</p></div>';
+    '. En couleur à côté : gain depuis votre prix d\'achat (PRU). À droite, dernière séance : point vert, place ouverte ; grisée, séance passée (non comptée aujourd\'hui). * cours de l\'analyse du PC.</p></div>';
   return h;
 }
 
@@ -959,7 +984,10 @@ function historiqueEnveloppe(D, code) {
 function ecranEnveloppe() {
   var D = M.donnees, T = totaux(), code = M.enveloppe;
   var x = D.patrimoine.enveloppes.filter(function (c) { return c.code === code; })[0];
-  var h = '<button class="bouton retour" id="retour-enveloppe">‹ Accueil</button>';
+  var h = '<button class="bouton retour" id="retour-enveloppe">‹ Accueil</button>' +
+    '<div class="onglets" role="tablist">' + D.patrimoine.enveloppes.filter(function (c) { return c.nombre_lignes; }).map(function (c) {
+      return '<button role="tab" aria-selected="' + (c.code === code) + '" data-enveloppe="' + e(c.code) + '"' + (c.code === code ? ' class="actif"' : '') + '>' + e(c.code) + '</button>';
+    }).join('') + '</div>';
   if (!x) return h + '<div class="carte petit">Enveloppe introuvable dans la dernière synchronisation.</div>';
   var total = T.parCompte[code] || 0, V = T.variationCompte[code] || {}, per = M.periodeAccueil || '1A';
   if (per === '1S') per = '1M';        // enveloppe : clôtures quotidiennes, et la journée en direct
@@ -968,7 +996,7 @@ function ecranEnveloppe() {
   h += bandeauFraicheur();
   h += '<div class="carte"><div class="tete-enveloppe">' + pastilleEnveloppe(x) + '<div><h2>' + e(x.nom || x.code) + '</h2>' +
     '<span class="petit">' + (x.courtier_nom ? 'chez ' + e(x.courtier_nom) + ' · ' : '') + pct(T.total ? total / T.total * 100 : null) + ' du capital</span></div></div>' +
-    '<div class="montant">' + eur(total) + '</div>' + pastilleVar(V.pct, V.euros, true) + '<span class="petit"> aujourd\'hui</span>';
+    '<div class="montant">' + eur(total) + '</div>' + pastilleVar(V.pct, V.euros, true) + '<span class="petit"> aujourd\'hui</span>' + ligneMouvement(V);
   if (H || jour) {
     var vue = reglagesCourbe().vue;
     h += '<div class="barre-courbe"><div class="onglets puces periodes">' + periodesCourbe(D, true).map(function (p) {
@@ -1553,7 +1581,7 @@ function brancherEcran() {
   qq('[data-env]').forEach(function (b) {
     b.addEventListener('click', function () { M.envPositions = b.dataset.env; dessiner(); });
   });
-  if (M.ecran === 'positions' || M.ecran === 'repartition' || M.ecran === 'enveloppe') {
+  if (M.ecran === 'accueil' || M.ecran === 'positions' || M.ecran === 'repartition' || M.ecran === 'enveloppe') {
     qq('[data-ouvrir]').forEach(function (l) {
       function ouvrir() { ouvrirSociete(l.dataset.ouvrir, l.dataset.nom); }
       l.addEventListener('click', ouvrir);

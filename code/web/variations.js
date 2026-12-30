@@ -56,7 +56,8 @@ async function dessinerVariationsJour() {
   V.dates.forEach(function (d, i) {
     if (d < limite || vide(S.pct[i])) return;
     if (etat.weekendsVariations === 'masques' && estWeekEnd(d)) return;
-    var j = { date: d, pct: S.pct[i], eur: S.eur[i], comptes: {} };
+    var j = { date: d, pct: S.pct[i], eur: S.eur[i], comptes: {}, mouvement: (S.mouvement || [])[i],
+              hausses: (S.hausses || [])[i], baisses: (S.baisses || [])[i] };
     comptes.forEach(function (c) { j.comptes[c] = { pct: V.comptes[c].pct[i], eur: V.comptes[c].eur[i] }; });
     jours.push(j);
   });
@@ -94,7 +95,11 @@ async function dessinerVariationsJour() {
     { cle: 'date', titre: 'Jour', tri: function (j) { return j.date; }, rendu: function (j) {
         return '<span class="' + (estWeekEnd(j.date) ? 'aide' : '') + '">' + jourSemaine(j.date) + ' ' + echapper(dateFr(j.date)) + '</span>'; } },
     { cle: 'pct', titre: capital ? 'Capital' : per, num: true, aide: 'Gain ou perte du jour, en % de la valeur de la veille, versements exclus',
-      rendu: function (j) { return celluleJour(j.pct, j.eur, true); } }
+      rendu: function (j) { return celluleJour(j.pct, j.eur, true); } },
+    { cle: 'mouvement', titre: 'Mouv. moyen', num: true, aide: AIDE_MOUVEMENT,
+      rendu: function (j) {
+        return vide(j.mouvement) ? '<span class="aide">—</span>' : '<span class="cellule-jour" title="' + echapper('Hausses +' + nb(j.hausses, 2) + ' € · baisses −' + nb(j.baisses, 2) + ' €') + '">' +
+          nb(j.mouvement, 2) + ' %<small>' + compensationJour(j) + '</small></span>'; } }
   ].concat(capital ? comptesActifs.map(function (c) {
     return { cle: 'c_' + c, titre: c, num: true, aide: 'Variation du jour de l\'enveloppe ' + c + ', versements exclus',
              tri: function (j) { return j.comptes[c].pct; },
@@ -156,7 +161,15 @@ function semainesEnHausse(dates, pct, limite) {
   return { hausse: hausse, total: completes.length, courante: courante };
 }
 
+function compensationJour(j) {
+  var c = partCompensee({ pct: j.pct, mouvement_pct: j.mouvement });
+  return c === null ? '' : 'compensé à ' + nb(c, 0) + ' %';
+}
+
 function resumeVariations(jours, sem) {
+  var connus = jours.filter(function (j) { return !vide(j.mouvement); });
+  var mouvement = connus.reduce(function (s, j) { return s + j.mouvement; }, 0) / (connus.length || 1);
+  var net = connus.reduce(function (s, j) { return s + Math.abs(j.pct); }, 0) / (connus.length || 1);
   var pire = jours.reduce(function (a, j) { return j.pct < a.pct ? j : a; }, jours[0]);
   var meilleur = jours.reduce(function (a, j) { return j.pct > a.pct ? j : a; }, jours[0]);
   var baisses = jours.filter(function (j) { return j.pct < 0; }).length;
@@ -165,13 +178,15 @@ function resumeVariations(jours, sem) {
     return '<div class="indicateur"><span class="titre">' + titre + '</span><span class="valeur">' + signe(j.pct, 2) + '</span>' +
       '<span class="note">' + jourSemaine(j.date) + ' ' + echapper(dateFr(j.date)) + ' · ' + (j.eur >= 0 ? '+' : '') + nb(j.eur, 2) + ' €</span></div>';
   }
-  return '<div class="indicateurs">' + carte('Pire jour', pire) + carte('Meilleur jour', meilleur) +
+  return '<div class="indicateurs serres">' + carte('Pire jour', pire) + carte('Meilleur jour', meilleur) +
     '<div class="indicateur"><span class="titre">Jours en baisse</span><span class="valeur">' + baisses + ' / ' + jours.length + '</span>' +
     '<span class="note">' + nb(baisses / jours.length * 100, 0) + ' % des jours affichés</span></div>' +
     (sem && sem.total ? '<div class="indicateur" title="Semaine en hausse : clôture de la semaine au-dessus de celle de la semaine précédente, versements exclus (variations enchaînées, week-ends compris). Semaines complètes de la période seulement.">' +
       '<span class="titre">Semaines en hausse</span><span class="valeur">' + sem.hausse + ' / ' + sem.total + '</span>' +
       '<span class="note">' + nb(sem.hausse / sem.total * 100, 0) + ' % des semaines' +
       (vide(sem.courante) ? '' : ' · en cours : ' + signe(sem.courante, 2)) + '</span></div>' : '') +
+    (connus.length ? '<div class="indicateur" title="' + echapper(AIDE_MOUVEMENT) + '"><span class="titre">Mouvement moyen des titres ⓘ</span><span class="valeur">' + nb(mouvement, 2) + ' %</span>' +
+      '<span class="note">par jour, contre ' + nb(net, 2) + ' % pour le total</span></div>' : '') +
     '<div class="indicateur"><span class="titre">Somme des gains du jour</span><span class="valeur">' + signe(total, 2, ' €') + '</span>' +
     '<span class="note">sur la période, versements exclus</span></div></div>';
 }

@@ -384,7 +384,14 @@ class Gestionnaire(BaseHTTPRequestHandler):
         if securite.requete_permise(self.command, urllib.parse.urlparse(self.path).path, self.headers,
                                     self.server.server_address[1]):
             return True
-        self.close_connection = True         # le corps n'est pas lu
+        self.close_connection = True
+        # Corps jete sans etre interprete (64 Ko et 2 s au plus) : fermer sans le lire coupait
+        # parfois la connexion avant que le refus soit recu
+        try:
+            self.connection.settimeout(2)
+            self.rfile.read(max(0, min(int(self.headers.get("Content-Length") or 0), 65536)))
+        except (OSError, ValueError):
+            pass
         self._erreur("Requête refusée : elle ne vient pas de Looktrough.", 403)
         return False
 

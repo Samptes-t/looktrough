@@ -326,6 +326,22 @@ function aideVariationJour(V, J) {
     (J && J.dividendes > 0.005 ? ' Dividendes détachés aujourd\'hui, comptés pour compenser la baisse du cours : +' + nb(J.dividendes, 2) + ' € (brut tant que le paiement n\'est pas saisi).' : '') + ' Yahoo Finance, cours différés.';
 }
 
+/* Mouvement moyen des titres (patrimoine.mouvement_moyen) : moyenne pondérée des variations en
+   valeur absolue. Capital immobile + mouvement élevé = de fortes variations qui se compensent. */
+var AIDE_MOUVEMENT = 'Moyenne des variations de chaque titre en valeur absolue, pondérée par son poids à la veille : de combien vos titres ont bougé, ' +
+  'sans que les hausses effacent les baisses. Proche de la variation du capital : tout va dans le même sens. Bien plus élevé : les mouvements se compensent. ' +
+  'Un ETF compte pour un seul titre (ce qui se compense à l\'intérieur du fonds n\'est pas vu).';
+function partCompensee(V) {
+  return vide(V.mouvement_pct) || vide(V.pct) || V.mouvement_pct < 0.005 ? null : Math.max(0, 1 - Math.abs(V.pct) / V.mouvement_pct) * 100;
+}
+function ligneMouvement(V) {
+  if (!V || vide(V.mouvement_pct)) return '';
+  var c = partCompensee(V);
+  return '<span class="note" title="' + echapper(AIDE_MOUVEMENT) + '">Mouvement moyen des titres : <b>' + nb(V.mouvement_pct, 2) + ' %</b> ⓘ<br>' +
+    'hausses +' + nb(V.hausses, 2) + ' € · baisses ' + (V.baisses >= 0.005 ? '−' : '') + nb(V.baisses, 2) + ' €' +
+    (c === null ? '' : ' · compensé à ' + nb(c, 0) + ' %') + '</span>';
+}
+
 function sectionKpis(P) {
   var V = P.variation_jour;
   var avecCout = P.lignes.filter(function (l) { return !l.est_especes && !vide(l.pv_latente) && !vide(l.cout_total); });
@@ -339,7 +355,7 @@ function sectionKpis(P) {
     '<div class="carte kpi"><span class="libelle">Valeur totale</span><span class="valeur">' + euros(P.valeur_totale, 2) + '</span>' +
       '<span class="sous" title="' + echapper(aideVariationJour(V, P.jour)) + '">' +
       pastille(V.pct) + ' ' + signeNd(V.euros, 2, ' €') + ' <span class="aide">aujourd\'hui</span></span>' +
-      ligneTresorerie(P) + '</div>' +
+      ligneMouvement(V) + ligneTresorerie(P) + '</div>' +
     '<div class="carte kpi" id="kpi-performance"><span class="libelle">Performance</span><span class="valeur"><span class="squelette-texte">…</span></span>' +
       '<span class="sous aide">Reconstitution de l\'historique…</span></div>' +
     '<div class="carte kpi"><span class="libelle">Gains / pertes latents</span>' +
