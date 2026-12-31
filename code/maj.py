@@ -51,6 +51,7 @@ DELAI_ESSAI = 180                     # s : premier deballage, relu par l'antivi
 _verrou = threading.Lock()
 _etat = {"etape": "repos", "erreur": None}
 _relance = {"commande": None}
+_travail = {"fil": None}
 
 
 class ErreurMaj(Exception):
@@ -145,7 +146,17 @@ def installer(arreter):
         if _etat["etape"] not in ("repos", "echec"):
             return
         _etat.update(etape="telechargement", erreur=None)
-    threading.Thread(target=_derouler, args=(arreter,), daemon=True).start()
+    _travail["fil"] = threading.Thread(target=_derouler, args=(arreter,), daemon=True)
+    _travail["fil"].start()
+
+
+def attendre():
+    """
+    Fenetre fermee pendant une mise a jour : on la laisse finir avant de quitter. S'arreter entre
+    les deux renommages laisserait la personne sans programme.
+    """
+    if _travail["fil"]:
+        _travail["fil"].join(DELAI_ESSAI + 120)
 
 
 def _derouler(arreter):

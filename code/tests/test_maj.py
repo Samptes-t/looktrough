@@ -11,6 +11,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 import zipfile
 from unittest import mock
@@ -127,6 +128,14 @@ class TestEchange(unittest.TestCase):
             self.assertEqual(os.listdir(self.dossier), ["Looktrough.exe"])
             self.assertEqual(self.lire(self.exe), b"ancien")
             self.assertFalse(maj.relancer())
+
+    def test_fenetre_fermee_pendant_l_installation(self):
+        """Le programme ne quitte pas avant la fin de l'echange, et la nouvelle version s'ouvrira."""
+        fin = []
+        with mock.patch.object(maj, "_derouler", side_effect=lambda a: (threading.Event().wait(0.3), fin.append(1))):
+            maj.installer(lambda: None)
+            maj.attendre()
+        self.assertEqual(fin, [1])
 
     def test_echange_rate_ancien_remis(self):
         with mock.patch.object(maj.time, "sleep"):

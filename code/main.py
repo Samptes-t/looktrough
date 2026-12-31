@@ -128,6 +128,7 @@ def main():
         signaler("ERREUR AU DEMARRAGE : %s" % e)
 
     import maj
+    maj.attendre()                      # fenetre fermee pendant une mise a jour : la finir d'abord
     base.fermer()                       # sauvegarde de fermeture AVANT que la nouvelle version ouvre la base
     try:
         maj.relancer()                  # seulement apres une mise a jour
