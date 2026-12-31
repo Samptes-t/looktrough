@@ -54,5 +54,16 @@ class TestApostrophesJs(unittest.TestCase):
         self.assertFalse(ELISION.search("x = '<span>aujourd\\'hui</span>';"))
 
 
+class TestListeDeRecherche(unittest.TestCase):
+    def test_la_liste_defile(self):
+        """Une regle ajoutee plus bas avec « overflow: hidden » avait supprime le defilement (31/12/2026)."""
+        import re
+        for nom in ("style.css", os.path.join("beta", "design.css")):
+            with open(os.path.join(O.CODE, "web", nom), encoding="utf-8") as f:
+                regles = re.findall(r"(?m)^\.suggestions(?:\.visible)? *\{([^}]*)\}", f.read())
+            valeurs = [v.strip() for r in regles for v in re.findall(r"overflow(?:-y)?: *([^;]+)", r)]
+            self.assertNotIn("hidden", valeurs, nom)
+
+
 if __name__ == "__main__":
     unittest.main()

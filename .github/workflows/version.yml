@@ -58,6 +58,7 @@ jobs:
 
   mac:
     needs: windows
+    if: ${{ !contains(github.event.head_commit.message, '[sans mac]') }}     # publier_version.py --sans-mac
     runs-on: macos-15          # Mac a puce Apple (M1 et suivants)
     timeout-minutes: 60
     permissions:

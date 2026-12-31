@@ -2,6 +2,9 @@
 
 Chaque section est affichée dans le logiciel quand la version correspondante est proposée.
 
+## 2.2.1
+- Recherche d'un titre : la liste des résultats défile à la molette, au pavé tactile ou au doigt.
+
 ## 2.2.0
 - Imports : nouvelle section « Fichiers importés ». Pour chaque fichier : son nom, sa date d'import, les enveloppes qu'il alimente, et un bouton pour le supprimer avec ses opérations.
 - Nouvelle enveloppe : la banque ou le courtier se choisit dans une liste, avec son icône, ou « Autre ».

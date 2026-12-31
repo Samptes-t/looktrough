@@ -56,7 +56,7 @@ L'organisation du code est décrite dans [docs/ARCHITECTURE.md](docs/ARCHITECTUR
 | | |
 |---|---|
 | **Windows 10 ou 11** | [Looktrough-Windows.zip](https://github.com/Samptes-t/looktrough/releases/latest/download/Looktrough-Windows.zip) : extraire tout, puis double-cliquer sur `INSTALLER.bat` |
-| **Mac à puce Apple** | [Looktrough-Mac.zip](https://github.com/Samptes-t/looktrough/releases/latest/download/Looktrough-Mac.zip) : glisser l'application dans Applications |
+| **Mac à puce Apple** | [Looktrough-Mac.zip](https://github.com/Samptes-t/looktrough/releases/download/v2.2.0/Looktrough-Mac.zip) : glisser l'application dans Applications |
 
 Le logiciel n'est pas signé par un certificat payant : Windows et macOS demandent une confirmation à la première
 ouverture. La marche à suivre est dans le fichier `LIRE-MOI` de chaque paquet.

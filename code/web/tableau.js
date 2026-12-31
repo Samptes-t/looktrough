@@ -1500,7 +1500,7 @@ function brancherRechercheGlobale() {
       try {
         var r = await appel('/api/recherche?q=' + encodeURIComponent(texte));
         if (courant !== texte) return;
-        boite.innerHTML = r.resultats.length ? r.resultats.slice(0, 8).map(function (x) {
+        boite.innerHTML = r.resultats.length ? r.resultats.map(function (x) {
           return '<div class="suggestion" data-ticker="' + echapper(x.ticker) + '"><b>' + echapper(x.ticker) + '</b> ' + echapper(x.nom) +
             ' <span class="aide">' + echapper([x.place, x.classe].filter(Boolean).join(' · ')) + '</span></div>';
         }).join('') : '<div class="suggestion aide">Aucun résultat chez Yahoo Finance.</div>';

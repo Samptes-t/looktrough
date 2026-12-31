@@ -987,7 +987,8 @@ td.num, th.num, td.n, th.n { font-variant-numeric: tabular-nums; }
 /* Fenêtres */
 .modale-boite { background: var(--carte); border: 1px solid var(--bord); border-radius: 16px; }
 .voile-boite, .voile .boite { background: var(--carte); border: 1px solid var(--bord); border-radius: 16px; }
-.suggestions { background: var(--carte); border: 1px solid var(--bord-fort); border-radius: 10px; overflow: hidden; }
+.suggestions { background: var(--carte); border: 1px solid var(--bord-fort); border-radius: 10px;
+  overflow: hidden auto; overscroll-behavior: contain; max-height: min(320px, 50vh); }   /* defile sans entrainer la page */
 .notification { border-radius: 10px; }
 table.watchlist .monogramme { width: 26px; height: 26px; font-size: .58rem; vertical-align: middle; margin: 0 .2rem; }
 table.watchlist td { vertical-align: middle; }

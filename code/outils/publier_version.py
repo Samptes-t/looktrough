@@ -10,6 +10,7 @@ liste blanche, aucune donnee personnelle), pose l'etiquette « v2.2.0 » et l'en
 alors les tests, fabrique les versions Windows et Mac puis les publie (.github/workflows/version.yml).
 Sans --envoyer : tout est prepare, rien ne part.
 
+    --sans-mac   Windows seulement : les Mac installes gardent leur version, sans message d'erreur
     --notes      affiche seulement les nouveautes de la version en cours (utilise par GitHub)
 """
 
@@ -84,5 +85,8 @@ if __name__ == "__main__":
     libres = [a for a in sys.argv[1:] if not a.startswith("--")]
     if len(libres) != 1:
         raise SystemExit(__doc__)
-    messages = [a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--message=")]
-    sys.exit(publier(libres[0], messages[0] if messages else None, "--envoyer" in sys.argv))
+    messages = [a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--message=")] or ["Version " + libres[0]]
+    if "--sans-mac" in sys.argv:         # lu par .github/workflows/version.yml, sur la 1re ligne du message
+        titre, saut, suite = messages[0].partition("\n")
+        messages[0] = titre + " [sans mac]" + saut + suite
+    sys.exit(publier(libres[0], messages[0], "--envoyer" in sys.argv))
