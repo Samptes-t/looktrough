@@ -155,6 +155,21 @@ class TestEchange(unittest.TestCase):
             self.assertTrue(os.path.exists(g), g)
 
 
+    @unittest.skipUnless(os.name == "nt", "chemins abreges de Windows")
+    def test_menage_avec_un_chemin_abrege(self):
+        """Nuitka donne au programme le chemin court de Windows (« 207A37~1 »), constate le 31/12/2026."""
+        import ctypes
+        self.fichier("20260601-101010/Looktrough.exe")
+        vieux = self.fichier("20260301-101010/Looktrough.exe")
+        long_, tampon = os.path.join(self.dossier, "20260601-101010"), ctypes.create_unicode_buffer(600)
+        ctypes.windll.kernel32.GetShortPathNameW(long_, tampon, 600)
+        if "~" not in os.path.basename(tampon.value):
+            self.skipTest("noms courts desactives sur ce disque")
+        maj.nettoyer(cible=self.exe, ressources=tampon.value)
+        self.assertFalse(os.path.exists(vieux))
+        self.assertTrue(os.path.exists(os.path.join(long_, "Looktrough.exe")))
+
+
 class TestPremiereOuverture(unittest.TestCase):
     """Chez quelqu'un d'autre : une base creee toute seule, vide, dans SON dossier."""
 

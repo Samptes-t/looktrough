@@ -2,6 +2,9 @@
 
 Chaque section est affichée dans le logiciel quand la version correspondante est proposée.
 
+## 2.1.2
+- Ménage des anciennes versions corrigé : il libère environ 32 Mo par ancienne version.
+
 ## 2.1.1
 - Fermer la fenêtre pendant une mise à jour ne peut plus l'interrompre : elle se termine, puis Looktrough se rouvre.
 

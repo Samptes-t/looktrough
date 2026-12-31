@@ -344,7 +344,8 @@ def nettoyer(cible=None, ressources=None):
                 faits.append(reste)
     if chemins.MAC:
         return faits
-    ici = os.path.abspath(ressources or chemins.RESSOURCES)
+    # realpath : Nuitka donne le chemin court de Windows (« 207A37~1 »)
+    ici = os.path.realpath(ressources or chemins.RESSOURCES)
     motif = re.compile(r"^\d{8}-\d{6}$")
     if not motif.match(os.path.basename(ici)):
         return faits
