@@ -1382,6 +1382,12 @@ details.detail-variations[open] > summary { margin-bottom: .6rem; }
   color: var(--accent); background: rgba(18, 200, 219, .1); }
 .formulaire-enveloppe { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
 .formulaire-enveloppe label { display: flex; flex-direction: column; gap: .25rem; }
+.choix-courtier { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.choix-courtier select { flex: 1 1 10rem; min-width: 0; }
+.choix-courtier input { flex: 1 1 100%; }
+.choix-courtier input[hidden] { display: none; }
+.icone-courtier img { width: 28px; height: 28px; border-radius: 7px; display: block; }
+.nom-fichier { overflow-wrap: anywhere; }
 .bandeau-essai { position: sticky; top: 0; z-index: 200; background: #E0A43C; color: #1a1205; font-weight: 700;
   text-align: center; padding: .3rem 1rem; font-size: .85rem; letter-spacing: .02em; }
 

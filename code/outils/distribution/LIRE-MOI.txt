@@ -23,7 +23,10 @@ les cours. Rien d'autre a installer.
 
 Vos donnees restent sur votre ordinateur, dans %LOCALAPPDATA%\Looktrough.
 Ce dossier est cree tout seul a la premiere ouverture. Elles ne sont envoyees
-a personne.
+a personne. Il est cache par Windows : pour l'ouvrir, collez cette adresse dans
+la barre de l'Explorateur de fichiers.
+Reinstaller Looktrough retrouve les donnees deja presentes sur l'ordinateur. Pour
+repartir de zero, fermez Looktrough et supprimez ce dossier.
 
 MISES A JOUR
 Un bandeau apparait en haut du logiciel quand une nouvelle version existe :

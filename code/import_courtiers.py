@@ -31,6 +31,7 @@ Formats verifies sur de vrais fichiers (18/10/2026)
 """
 
 import csv
+import datetime
 import hashlib
 import html
 import io
@@ -1188,7 +1189,8 @@ def enveloppes_du_fichier(octets, adaptateur):
         candidats = [c for c in existants if c["code"] not in pris and (not genre or c["type"] == genre)]
         choix = ([c for c in candidats if chez_ce_courtier(c)] or
                  [c for c in candidats if not c.get("courtier") and not sources.get(c["id"])] or
-                 (candidats if len(candidats) == 1 else []))
+                 # CSV Looktrough : chaque ligne nomme son enveloppe, rien a creer pour l'ensemble
+                 (candidats if len(candidats) == 1 or adaptateur == "looktrough_csv" else []))
         e = {"cle": cle, "libelle": SOUS_COMPTES[cle][0] if adaptateur == "trade_republic" else "Enveloppe du fichier",
              "lignes": presentes[cle], "type": genre, "courtier": nom_courtier or ""}
         if choix:
@@ -1345,12 +1347,110 @@ def _instrument(titre, choix):
                                              code_externe=titre["nom"] if par_nom else None)
 
 
-def valider(analyse, source):
+# ---------------------------------------------------------------------------
+# Journal des fichiers importes (Imports > Fichiers importes)
+# ---------------------------------------------------------------------------
+
+SOURCES_HORS_FICHIER = ("saisie", "excel", "reconciliation")
+ECART_MEME_IMPORT = 60          # secondes entre deux lignes d'un meme import
+
+
+def _retrouver_anciens_imports():
+    """
+    Transactions importees avant l'existence du journal (ou reprises d'une ancienne sauvegarde) :
+    on sait d'ou elles viennent et quand, pas le nom du fichier. Elles sont regroupees par source
+    et par moment d'import ; le nom reste vide, il n'est jamais devine.
+    """
+    lignes = base.lire("""SELECT id, source, cree_le FROM transactions
+                          WHERE source IS NOT NULL AND source NOT IN (%s)
+                            AND id NOT IN (SELECT transaction_id FROM fichiers_transactions)
+                          ORDER BY cree_le, id""" % ",".join("?" * len(SOURCES_HORS_FICHIER)), SOURCES_HORS_FICHIER)
+    if not lignes:
+        return
+    en_cours = {}                # source -> (fichier_id, instant de la derniere ligne)
+    with base.ecriture() as c:
+        for l in lignes:
+            instant = datetime.datetime.fromisoformat(l["cree_le"])
+            fid, dernier = en_cours.get(l["source"], (None, None))
+            if fid is None or (instant - dernier).total_seconds() > ECART_MEME_IMPORT:
+                fid = c.execute("INSERT INTO fichiers_importes (fichier, source, importe_le) VALUES (NULL,?,?)",
+                                (l["source"], l["cree_le"])).lastrowid
+            en_cours[l["source"]] = (fid, instant)
+            c.execute("INSERT INTO fichiers_transactions VALUES (?,?)", (fid, l["id"]))
+
+
+def _journaliser(fichier, source, ids_externes):
+    """Relie au fichier toutes ses transactions presentes en base, deja connues comprises."""
+    nom = re.split(r"[\\/]", (fichier or "").strip())[-1][:200] or None
+    with base.ecriture() as c:
+        fid = c.execute("INSERT INTO fichiers_importes (fichier, source, importe_le) VALUES (?,?,?)",
+                        (nom, source, base._maintenant())).lastrowid
+        for i in ids_externes:
+            c.execute("INSERT OR IGNORE INTO fichiers_transactions SELECT ?, id FROM transactions WHERE id_externe = ?", (fid, i))
+
+
+def fichiers_importes():
+    """
+    Ce qui alimente les enveloppes. `fichiers` : un par import, du plus recent au plus ancien, avec
+    les enveloppes servies ; `propres` = transactions qu'aucun autre fichier ne contient (celles
+    qu'une suppression retire). `excel` et `saisies` : le reste, qui ne vient pas d'un fichier de courtier.
+    """
+    _retrouver_anciens_imports()
+    fichiers = {f["id"]: dict(f, source_nom=((ADAPTATEURS.get(f["source"]) or {}).get("nom") or f["source"]).split(" (")[0],
+                              enveloppes=[], nombre=0, propres=0, debut=None, fin=None)
+                for f in base.lire("SELECT * FROM fichiers_importes")}
+    for l in base.lire("""SELECT ft.fichier_id, c.code, c.nom, COUNT(*) AS nombre, MIN(t.date) AS debut, MAX(t.date) AS fin,
+                                 SUM(NOT EXISTS (SELECT 1 FROM fichiers_transactions a
+                                                 WHERE a.transaction_id = t.id AND a.fichier_id <> ft.fichier_id)) AS propres
+                          FROM fichiers_transactions ft JOIN transactions t ON t.id = ft.transaction_id
+                          JOIN comptes c ON c.id = t.compte_id
+                          GROUP BY ft.fichier_id, c.id ORDER BY c.ordre, c.id"""):
+        f = fichiers[l["fichier_id"]]
+        f["enveloppes"].append({"code": l["code"], "nom": l["nom"], "nombre": l["nombre"]})
+        f["nombre"] += l["nombre"]
+        f["propres"] += l["propres"]
+        f["debut"] = min(filter(None, (f["debut"], l["debut"])))
+        f["fin"] = max(filter(None, (f["fin"], l["fin"])))
+    vides = [(f["id"],) for f in fichiers.values() if not f["nombre"]]      # enveloppe supprimee entre-temps
+    if vides:
+        with base.ecriture() as c:
+            c.executemany("DELETE FROM fichiers_importes WHERE id = ?", vides)
+    return {
+        "fichiers": sorted((f for f in fichiers.values() if f["nombre"]), key=lambda f: (f["importe_le"], f["id"]), reverse=True),
+        "excel": base.lire("""SELECT c.code, p.date_reference AS date, COUNT(*) AS nombre FROM positions_initiales p
+                              JOIN comptes c ON c.id = p.compte_id WHERE p.source = 'excel'
+                              GROUP BY c.id, p.date_reference ORDER BY c.ordre, c.id"""),
+        "saisies": base.lire("""SELECT c.code, COUNT(*) AS nombre FROM transactions t JOIN comptes c ON c.id = t.compte_id
+                                WHERE t.source = 'saisie' GROUP BY c.id ORDER BY c.ordre, c.id"""),
+    }
+
+
+def supprimer_fichier(fichier_id):
+    """
+    Retire un fichier et les transactions que lui seul a apportees ; celles qui figurent aussi
+    dans un autre fichier importe restent. Sauvegarde de la base juste avant.
+    """
+    fichier_id = int(fichier_id)
+    if not base.lire_un("SELECT id FROM fichiers_importes WHERE id = ?", (fichier_id,)):
+        raise ErreurImport("Ce fichier n'est plus dans la liste.")
+    base.sauvegarde_auto("avant-suppression")
+    with base.ecriture() as c:
+        retirees = c.execute("""DELETE FROM transactions WHERE id IN
+                                (SELECT transaction_id FROM fichiers_transactions WHERE fichier_id = ?)
+                                AND id NOT IN (SELECT transaction_id FROM fichiers_transactions WHERE fichier_id <> ?)""",
+                             (fichier_id, fichier_id)).rowcount
+        gardees = c.execute("SELECT COUNT(*) FROM fichiers_transactions WHERE fichier_id = ?", (fichier_id,)).fetchone()[0]
+        c.execute("DELETE FROM fichiers_importes WHERE id = ?", (fichier_id,))
+    return {"retirees": retirees, "gardees": gardees}
+
+
+def valider(analyse, source, fichier=None):
     """
     Ecrit les lignes « nouvelle ». Doublons, lignes ignorees, titres non
     rattaches et erreurs sont comptes, jamais ecrits. L'INSERT OR IGNORE
     sur id_externe garantit qu'un double clic ou un reimport ne duplique rien.
     """
+    _retrouver_anciens_imports()         # avant d'ecrire : ne pas attribuer d'anciennes lignes a ce fichier
     comptes = {c["code"]: c for c in patrimoine.comptes()}
     titres = {e["cle"]: e for e in analyse["titres"]}
     ids = {}
@@ -1369,6 +1469,7 @@ def valider(analyse, source):
             ajoutees += 1
         else:
             deja += 1
+    _journaliser(fichier, source, [r["id_externe"] for r in analyse["lignes"] if r["statut"] in ("nouvelle", "doublon")])
     rapport = dict(analyse["rapport"])
     rapport.update({"ajoutees": ajoutees, "deja_presentes": deja})
     return rapport

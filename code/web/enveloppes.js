@@ -79,15 +79,16 @@ function brancherNouvelleEnveloppe(zone) {
   qq('[data-nouvelle-enveloppe]', zone).forEach(function (b) { b.addEventListener('click', ouvrirNouvelleEnveloppe); });
 }
 
-function ouvrirNouvelleEnveloppe() {
+async function ouvrirNouvelleEnveloppe() {
+  if (!etat.courtiers) { try { await chargerComptes(); } catch (e) { /* « Autre » reste possible */ } }
   ouvrirModale('<h2>Nouvelle enveloppe</h2><p class="aide">Une enveloppe = un compte chez une banque ou un courtier ' +
     '(compte-titres, PEA, portefeuille crypto, assurance vie…). Vous pourrez ensuite y importer un fichier ou saisir vos positions.</p>' +
     '<div class="formulaire formulaire-enveloppe">' +
     '<label>Type <select id="nv-type"><option value="CTO">Compte-titres (CTO)</option><option value="PEA">PEA</option>' +
       '<option value="CRYPTO">Crypto</option><option value="AUTRE">Autre (assurance vie, PEA-PME…)</option></select></label>' +
-    '<label>Banque / courtier <input id="nv-courtier" list="liste-courtiers" placeholder="ex. Trade Republic"></label>' +
+    '<label>Banque / courtier ' + champCourtier('id="nv-courtier"') + '</label>' +
     '<label>Code court <input id="nv-code" placeholder="ex. PEA-TR" maxlength="20"></label>' +
-    '<label>Nom affiché <input id="nv-nom" placeholder="ex. PEA Trade Republic"></label></div>' + listeCourtiers() +
+    '<label>Nom affiché <input id="nv-nom" placeholder="ex. PEA Trade Republic"></label></div>' +
     '<p class="aide" id="nv-message"></p>' +
     '<div class="barre-boutons"><button class="bouton" data-fermer-modale>Annuler</button><span class="espaceur"></span>' +
     '<button class="bouton" id="nv-creer">Créer</button><button class="bouton principal" id="nv-creer-importer">Créer et importer un fichier</button></div>');

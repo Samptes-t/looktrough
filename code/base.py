@@ -308,8 +308,28 @@ def _migration_8(c):
     """)
 
 
+def _migration_9(c):
+    """Journal des fichiers de transactions importes. Une transaction peut figurer dans plusieurs
+    fichiers (export plus recent du meme compte) : on garde tous les liens, et supprimer un
+    fichier ne retire que les transactions qu'aucun autre fichier ne contient."""
+    _executer_script(c, """
+    CREATE TABLE fichiers_importes (
+        id          INTEGER PRIMARY KEY,
+        fichier     TEXT,                  -- nom du fichier ; NULL : import anterieur au journal
+        source      TEXT NOT NULL,         -- cle de import_courtiers.ADAPTATEURS
+        importe_le  TEXT NOT NULL
+    );
+    CREATE TABLE fichiers_transactions (
+        fichier_id      INTEGER NOT NULL REFERENCES fichiers_importes(id) ON DELETE CASCADE,
+        transaction_id  INTEGER NOT NULL REFERENCES transactions(id) ON DELETE CASCADE,
+        PRIMARY KEY (fichier_id, transaction_id)
+    );
+    CREATE INDEX fichiers_transactions_t ON fichiers_transactions (transaction_id);
+    """)
+
+
 MIGRATIONS = [_migration_1, _migration_2, _migration_3, _migration_4, _migration_5, _migration_6, _migration_7,
-              _migration_8]
+              _migration_8, _migration_9]
 VERSION_SCHEMA = len(MIGRATIONS)
 
 
@@ -513,7 +533,7 @@ def enregistrer_correspondance(ticker, indice_id):
 TABLES = ("comptes", "instruments", "positions_initiales", "quantites_declarees",
           "transactions", "watchlists", "watchlist_titres", "watchlist_retraits", "notes",
           "correspondances", "reglages", "graphiques_epingles", "releves_transparence", "details_titres",
-          "cours_importes")
+          "cours_importes", "fichiers_importes", "fichiers_transactions")
 
 
 def exporter():

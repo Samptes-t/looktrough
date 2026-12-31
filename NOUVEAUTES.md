@@ -2,6 +2,11 @@
 
 Chaque section est affichée dans le logiciel quand la version correspondante est proposée.
 
+## 2.2.0
+- Imports : nouvelle section « Fichiers importés ». Pour chaque fichier : son nom, sa date d'import, les enveloppes qu'il alimente, et un bouton pour le supprimer avec ses opérations.
+- Nouvelle enveloppe : la banque ou le courtier se choisit dans une liste, avec son icône, ou « Autre ».
+- Importer un CSV au format Looktrough ne crée plus d'enveloppe vide.
+
 ## 2.1.2
 - Ménage des anciennes versions corrigé : il libère environ 32 Mo par ancienne version.
 

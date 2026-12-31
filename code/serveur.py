@@ -178,7 +178,7 @@ _historique = {}
 
 def _signature_patrimoine():
     """Change des qu'une position ou une transaction change."""
-    r = base.lire_un("""SELECT (SELECT COUNT(*) || ':' || COALESCE(MAX(id), 0) FROM transactions) AS t,
+    r = base.lire_un("""SELECT (SELECT COUNT(*) || ':' || COALESCE(MAX(id), 0) || ':' || COALESCE(MAX(cree_le), '') FROM transactions) AS t,
                                (SELECT group_concat(id || '=' || quantite || '@' || date_reference)
                                   FROM positions_initiales) AS p""")
     return "%s|%s" % (r["t"], r["p"])
@@ -687,7 +687,8 @@ class Gestionnaire(BaseHTTPRequestHandler):
             if chemin == "/api/comptes":
                 return self._json({"comptes": patrimoine.comptes(),
                                    "positions": patrimoine.pour_affichage(patrimoine.positions_initiales()),
-                                   "statuts": patrimoine.etat_enveloppes()})
+                                   "statuts": patrimoine.etat_enveloppes(),
+                                   "courtiers": [{"nom": n, "cle": logos.cle_courtier(n)} for n in logos.noms_courtiers()]})
 
             if chemin == "/api/instruments":
                 return self._json({"instruments": patrimoine.instruments()})
@@ -706,6 +707,9 @@ class Gestionnaire(BaseHTTPRequestHandler):
 
             if chemin == "/api/import/adaptateurs":
                 return self._json({"adaptateurs": import_courtiers.liste_adaptateurs()})
+
+            if chemin == "/api/import/fichiers":
+                return self._json(import_courtiers.fichiers_importes())
 
             if chemin == "/api/controle-cours":
                 return self._json(controle_cours.etat())
@@ -953,11 +957,16 @@ class Gestionnaire(BaseHTTPRequestHandler):
             analyse["enveloppes_fichier"] = enveloppes
             analyse["a_creer"] = a_creer
             if corps.get("valider"):
-                rapport_import = import_courtiers.valider(analyse, analyse["adaptateur"])
+                rapport_import = import_courtiers.valider(analyse, analyse["adaptateur"], corps.get("nom"))
                 rapport_import["comptes_crees"] = [n["code"] for n in a_creer]
                 base.sauvegarde_auto("apres-import")
                 return {"rapport": rapport_import}
             return analyse
+
+        if chemin == "/api/import/fichiers":
+            if action != "supprimer":
+                raise ValueError("Action inconnue.")
+            return dict(import_courtiers.supprimer_fichier(corps["id"]), **import_courtiers.fichiers_importes())
 
         if chemin == "/api/reconciliation/reconstruire":
             resume = patrimoine.reconstruire_compte(int(corps["compte_id"]))

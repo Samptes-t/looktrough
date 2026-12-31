@@ -681,6 +681,7 @@ async function chargerComptes() {
   etat.comptes = d.comptes;
   etat.positions = d.positions;
   etat.statutsComptes = d.statuts || [];
+  etat.courtiers = d.courtiers || [];
   etat.instruments = (await appel('/api/instruments')).instruments;
 }
 
@@ -801,7 +802,7 @@ async function dessinerPositions() {
       '<label>Code <input id="cpt-code" placeholder="ex. AV, PEA-PME"></label>' +
       '<label>Nom <input id="cpt-nom" placeholder="ex. Assurance vie"></label>' +
       '<label>Type <select id="cpt-type"><option>CTO</option><option>PEA</option><option>CRYPTO</option><option selected>AUTRE</option></select></label>' +
-      '<label>Courtier <input id="cpt-courtier" placeholder="facultatif"></label>' +
+      '<label>Banque / courtier ' + champCourtier('id="cpt-courtier"') + '</label>' +
       '<button class="bouton" id="cpt-creer">Créer</button>' +
     '</div><div class="barre-boutons">' +
       '<button class="bouton fantome" id="cpt-renommer">Renommer l\'enveloppe affichée</button>' +
@@ -1177,7 +1178,7 @@ async function dessinerImports() {
     await chargerComptes();
   } catch (e) { /* affichage dégradé ci-dessous */ }
   var aujourdhui = new Date().toISOString().slice(0, 10);
-  zone.innerHTML =
+  zone.innerHTML = '<div class="carte" id="carte-fichiers-importes"><p class="attente">Chargement…</p></div>' +
     '<div class="carte"><h2>Classeur Excel</h2>' +
     '<p class="aide">Lit la feuille « Portefeuille » (enveloppe, code, quantité). Les codes Excel ne sont pas ' +
     'des tickers Yahoo : pour chaque ligne, le logiciel propose une cotation à partir de la place de cotation ' +
@@ -1226,6 +1227,7 @@ async function dessinerImports() {
     'que le CSV n\'a pas.</p></details>' +
     '<div id="imp-resultat"></div></div>';
 
+  chargerFichiersImportes();
   q('#excel-analyser').addEventListener('click', analyserExcel);
   q('#imp-analyser').addEventListener('click', function () {
     q('#imp-resultat').innerHTML = '';   // les choix d'un fichier précédent ne doivent pas s'appliquer
@@ -1236,6 +1238,59 @@ async function dessinerImports() {
     q('#imp-resultat').innerHTML = ''; q('#imp-enveloppes').innerHTML = ''; etapeImport(1);
     if (this.files[0]) analyserCourtier(false);       // lecture dès le choix du fichier
   });
+}
+
+/* Fichiers importés : quel fichier alimente quelle enveloppe, quand, et suppression directe. */
+async function chargerFichiersImportes() {
+  try { dessinerFichiersImportes(await appel('/api/import/fichiers')); }
+  catch (e) { q('#carte-fichiers-importes').innerHTML = '<p class="message erreur">' + echapper(e.message) + '</p>'; }
+}
+
+function dessinerFichiersImportes(d) {
+  var zone = q('#carte-fichiers-importes');
+  if (!zone) return;
+  var h = '<h2>Fichiers importés</h2>';
+  if (!d.fichiers.length) h += '<p class="aide">Aucun fichier de transactions importé pour l\'instant.</p>';
+  else {
+    h += '<p class="aide">Ce que chaque fichier apporte à vos enveloppes. Le fichier d\'origine n\'est pas conservé : seules ses ' +
+      'opérations le sont, sur cet ordinateur.</p><div class="defilement"><table class="compact fichiers-importes"><thead><tr>' +
+      '<th>Fichier</th><th>Importé le</th><th>Enveloppe</th><th class="num">Opérations</th><th>Période</th><th></th></tr></thead><tbody>' +
+      d.fichiers.map(function (f) {
+        return '<tr><td>' + (f.fichier ? '<b class="nom-fichier">' + echapper(f.fichier) + '</b>' :
+            '<span class="aide" title="Importé avant que Looktrough ne note le nom des fichiers">nom non enregistré</span>') +
+          '<br><small>' + echapper(f.source_nom) + '</small></td>' +
+          '<td>' + dateFr(f.importe_le) + '<br><small>' + echapper(f.importe_le.slice(11, 16)) + '</small></td>' +
+          '<td>' + f.enveloppes.map(function (e) {
+            return '<span class="etiq bleue" title="' + echapper(e.nom) + '">' + echapper(e.code) + ' · ' + e.nombre + '</span>'; }).join(' ') + '</td>' +
+          '<td class="num">' + f.nombre + '</td><td><small>' + dateFr(f.debut) + ' → ' + dateFr(f.fin) + '</small></td>' +
+          '<td><button class="bouton fantome danger" data-supprimer-fichier="' + f.id + '">Supprimer</button></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  var autres = d.excel.map(function (x) { return '<b>' + echapper(x.code) + '</b> : ' + x.nombre + ' position(s) d\'un classeur Excel, au ' + dateFr(x.date); })
+    .concat(d.saisies.map(function (x) { return '<b>' + echapper(x.code) + '</b> : ' + x.nombre + ' transaction(s) saisie(s) à la main'; }));
+  if (autres.length) h += '<p class="aide">Hors fichiers de courtier : ' + autres.join(' · ') + '. ' +
+    '<button class="bouton fantome" data-aller="positions">Les modifier</button></p>';
+  zone.innerHTML = h;
+  brancherAller(zone);
+  qq('[data-supprimer-fichier]', zone).forEach(function (b) {
+    b.addEventListener('click', function () {
+      supprimerFichierImporte(d.fichiers.filter(function (f) { return String(f.id) === b.dataset.supprimerFichier; })[0]);
+    });
+  });
+}
+
+async function supprimerFichierImporte(f) {
+  var restent = f.nombre - f.propres;
+  if (!confirm('Supprimer « ' + (f.fichier || f.source_nom + ' du ' + dateFr(f.importe_le)) + ' » ?\n\n' +
+               f.propres + ' opération(s) seront retirées de : ' + f.enveloppes.map(function (e) { return e.code; }).join(', ') + '.' +
+               (restent ? '\n' + restent + ' autre(s) restent, car un autre fichier importé les contient aussi.' : '') +
+               '\n\nUne sauvegarde est faite juste avant ; vous pourrez aussi réimporter le fichier.')) return;
+  try {
+    var r = await poster('/api/import/fichiers', { action: 'supprimer', id: f.id });
+    notifier(r.retirees + ' opération(s) retirée(s).', 'succes');
+    invaliderPatrimoine();
+    dessinerFichiersImportes(r);
+  } catch (e) { notifier(e.message, 'erreur'); }
 }
 
 async function analyserExcel() {
@@ -1312,7 +1367,7 @@ async function analyserCourtier(valider) {
   voile(true, valider ? 'Import…' : 'Lecture du fichier…');
   q('#voile-detail').textContent = 'Rattachement des titres (ISIN, places de cotation)';
   try {
-    var corps = { contenu: await lireFichier(f), adaptateur: q('#imp-adaptateur').value,
+    var corps = { contenu: await lireFichier(f), nom: f.name, adaptateur: q('#imp-adaptateur').value,
                   valider: valider, cibles: lireCiblesImport(),
                   rattachements: lireRattachements() };
     var d = await poster('/api/import/courtier', corps);
@@ -1329,6 +1384,7 @@ async function analyserCourtier(valider) {
       brancherAller(q('#imp-resultat'));
       etat.importCourtier = null;
       invaliderPatrimoine();
+      chargerFichiersImportes();
     } else {
       etat.importCourtier = d;
       dessinerCiblesImport(d);
@@ -1347,14 +1403,34 @@ function etapeImport(n) {
   });
 }
 
-var NOMS_COURTIERS = ['Trade Republic', 'BoursoBank', 'Revolut', 'Fortuneo', 'DEGIRO', 'Interactive Brokers', 'Saxo',
-  'Bourse Direct', 'eToro', 'Scalable Capital', 'XTB', 'Binance', 'Coinbase', 'Kraken', 'Bitpanda', 'Crédit Agricole',
-  'BNP Paribas', 'Hello bank!', 'Société Générale', 'LCL', 'Banque Populaire', 'Caisse d\'Épargne', 'La Banque Postale',
-  'Crédit Mutuel', 'CIC', 'Linxea', 'Yomoni', 'Ramify', 'BforBank'];
-
-function listeCourtiers() {
-  return '<datalist id="liste-courtiers">' + NOMS_COURTIERS.map(function (n) { return '<option value="' + echapper(n) + '">'; }).join('') + '</datalist>';
+/* Choix de la banque ou du courtier : les noms dont l'icône est connue (/api/comptes, table
+   logos.COURTIERS), ou « Autre » avec un nom libre. Le champ texte porte toujours la valeur :
+   `attributs` est ce qui le désigne (id ou data-…). */
+function champCourtier(attributs, valeur) {
+  valeur = valeur || '';
+  var C = etat.courtiers || [], connu = C.filter(function (c) { return c.nom.toLowerCase() === valeur.toLowerCase(); })[0];
+  return '<span class="choix-courtier"><select data-choix-courtier aria-label="Banque ou courtier"><option value="">À préciser plus tard</option>' + C.map(function (c) {
+      return '<option value="' + echapper(c.nom) + '"' + (c === connu ? ' selected' : '') + '>' + echapper(c.nom) + '</option>'; }).join('') +
+    '<option value="__autre"' + (valeur && !connu ? ' selected' : '') + '>Autre…</option></select>' +
+    '<span class="icone-courtier">' + iconeCourtier(connu) + '</span>' +
+    '<input ' + attributs + ' value="' + echapper(valeur) + '" placeholder="Nom de la banque ou du courtier" maxlength="60"' + (valeur && !connu ? '' : ' hidden') + '></span>';
 }
+
+function iconeCourtier(c) {
+  return c ? '<img src="/api/logo?v=3&courtier=' + encodeURIComponent(c.cle) + '" alt="">' : '';
+}
+
+document.addEventListener('change', function (ev) {
+  var sel = ev.target;
+  if (!sel.matches || !sel.matches('[data-choix-courtier]')) return;
+  var bloc = sel.closest('.choix-courtier'), champ = bloc.querySelector('input'), autre = sel.value === '__autre';
+  champ.hidden = !autre;
+  champ.value = autre ? '' : sel.value;
+  bloc.querySelector('.icone-courtier').innerHTML = iconeCourtier((etat.courtiers || []).filter(function (c) { return c.nom === sel.value; })[0]);
+  champ.dispatchEvent(new Event('input'));
+  if (autre) champ.focus();                         // le nom tapé déclenchera lui-même « change »
+  else champ.dispatchEvent(new Event('change'));
+});
 
 /* Étape 2 : chaque enveloppe trouvée dans le fichier (Trade Republic : compte-titres, PEA,
    crypto) et celle qui la recevra : une enveloppe existante, ou une nouvelle, créée seulement
@@ -1385,10 +1461,10 @@ function dessinerCiblesImport(d) {
         '<label>Nom <input data-nv="nom" value="' + echapper(n.nom) + '" placeholder="ex. PEA Trade Republic"></label>' +
         '<label>Type <select data-nv="type">' + ['CTO', 'PEA', 'CRYPTO', 'AUTRE'].map(function (t) {
           return '<option' + (t === (n.type || 'CTO') ? ' selected' : '') + '>' + t + '</option>'; }).join('') + '</select></label>' +
-        '<label>Banque / courtier <input data-nv="courtier" list="liste-courtiers" value="' + echapper(n.courtier || '') + '"></label>' +
+        '<label>Banque / courtier ' + champCourtier('data-nv="courtier"', n.courtier) + '</label>' +
       '</div></div>';
   });
-  zone.innerHTML = h + listeCourtiers() + '</div>';
+  zone.innerHTML = h + '</div>';
   etapeImport(2);
   qq('[data-cible-choix]').forEach(function (sel) {
     sel.addEventListener('change', function () {

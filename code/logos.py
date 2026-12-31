@@ -104,6 +104,11 @@ def cle_courtier(texte):
     return None
 
 
+def noms_courtiers():
+    """Noms proposes a la creation d'une enveloppe : ceux dont l'icone est connue."""
+    return sorted((c[0] for c in COURTIERS.values()), key=str.casefold)
+
+
 def nom_courtier(cle):
     return COURTIERS[cle][0] if cle in COURTIERS else None
 

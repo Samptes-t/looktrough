@@ -56,6 +56,6 @@ def preparer(journal=print):
         with open(chemin, "rb") as f:
             octets = f.read()
         analyse = import_courtiers.analyser(octets, "auto", compte, rattachements=choix)
-        rapports[prefixe] = import_courtiers.valider(analyse, analyse["adaptateur"])
+        rapports[prefixe] = import_courtiers.valider(analyse, analyse["adaptateur"], os.path.basename(chemin))
         journal("  %s : %s transaction(s) ajoutée(s)" % (prefixe, rapports[prefixe].get("ajoutees")))
     return rapports
