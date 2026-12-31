@@ -10,7 +10,7 @@ Ce script construit partage/depot-github/ avec la MEME liste blanche que le zip
 des sources (preparer_partage.py) : jamais l'historique git du projet (qui garde
 des montants), ni les notes de travail, ni aucune donnee personnelle. Il y ajoute
 la presentation (partage/github-presentation : README, architecture, captures de
-l'edition demo), la licence et le scenario de fabrication (.github/workflows/mac.yml).
+l'edition demo), la licence et le scenario de fabrication (.github/workflows/version.yml).
 Chaque lancement ajoute UN commit : le depot est l'historique public du code.
 DOCUMENTATION_CODE.md n'y va pas : ce journal cite des montants reels.
 
@@ -69,7 +69,7 @@ def preparer(message):
             sortie.write(contenu)
     flux = os.path.join(DEPOT, ".github", "workflows")
     os.makedirs(flux, exist_ok=True)
-    shutil.copy2(os.path.join(ICI, "distribution", "github-mac.yml"), os.path.join(flux, "mac.yml"))
+    shutil.copy2(os.path.join(ICI, "distribution", "github-version.yml"), os.path.join(flux, "version.yml"))
     shutil.copytree(PRESENTATION, DEPOT, dirs_exist_ok=True)
     shutil.copy2(os.path.join(ICI, "distribution", "LICENCE.txt"), os.path.join(DEPOT, "LICENCE.txt"))
     with open(os.path.join(DEPOT, ".gitignore"), "w", encoding="utf-8") as f:

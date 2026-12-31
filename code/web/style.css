@@ -1398,3 +1398,12 @@ details.detail-variations[open] > summary { margin-bottom: .6rem; }
 .formulaire-details label { display: flex; flex-direction: column; gap: .2em; font-size: .9em; }
 .formulaire-details .pleine-largeur { grid-column: 1 / -1; }
 .alertes-details { margin: .3em 0 .6em; padding: .4em .6em; border-left: 3px solid var(--orange, #d97706); background: var(--fond-doux, rgba(217,119,6,.08)); }
+
+/* Mises à jour (maj.js) */
+.bandeau-maj { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1.2rem;
+  border-left: 4px solid var(--accent); padding: .8rem 1.1rem; margin-bottom: 1rem; }
+.bandeau-maj .barre-boutons { margin: 0; }
+.bandeau-maj p { margin: .25rem 0 0; }
+.bandeau-maj summary { cursor: pointer; font-size: .85rem; margin-top: .3rem; }
+.maj-notes { margin: .4rem 0 .4rem 1.1rem; padding: 0; font-size: .88rem; }
+.maj-notes li { margin: .15rem 0; }

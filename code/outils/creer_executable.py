@@ -30,7 +30,8 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 CODE = os.path.dirname(ICI)
 RACINE = os.path.dirname(CODE)
 SORTIE = os.path.join(RACINE, "partage", "Looktrough-a-envoyer.zip")
-VERSION = "2.0.0"
+sys.path.insert(0, CODE)
+from version import VERSION   # noqa: E402
 AUTEUR = "Samuel Perrier"
 
 

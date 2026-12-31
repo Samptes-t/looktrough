@@ -51,7 +51,23 @@ library only, SQLite, vanilla JavaScript, end-to-end encrypted mobile PWA on Clo
 
 L'organisation du code est décrite dans [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Essayer
+## Télécharger
+
+| | |
+|---|---|
+| **Windows 10 ou 11** | [Looktrough-Windows.zip](https://github.com/Samptes-t/looktrough/releases/latest/download/Looktrough-Windows.zip) : extraire tout, puis double-cliquer sur `INSTALLER.bat` |
+| **Mac à puce Apple** | [Looktrough-Mac.zip](https://github.com/Samptes-t/looktrough/releases/latest/download/Looktrough-Mac.zip) : glisser l'application dans Applications |
+
+Le logiciel n'est pas signé par un certificat payant : Windows et macOS demandent une confirmation à la première
+ouverture. La marche à suivre est dans le fichier `LIRE-MOI` de chaque paquet.
+
+* **Vos données sont à vous.** Le logiciel démarre vide et crée sa base dans votre session, sur votre ordinateur.
+* **Mises à jour en un clic.** Looktrough prévient quand une version paraît. Le paquet est vérifié (SHA-256) puis essayé
+  à part avant de remplacer l'ancien ; la base est sauvegardée et reste en place.
+
+Ce qui change d'une version à l'autre : [NOUVEAUTES.md](NOUVEAUTES.md).
+
+## Essayer depuis le code
 
 Python 3.10 ou plus récent suffit, sans aucune bibliothèque à installer.
 

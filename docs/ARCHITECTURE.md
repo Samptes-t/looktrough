@@ -23,6 +23,7 @@ connaît l'emplacement des fichiers**.
 | `marche.py` | Cotations, historiques, changes, divisions et dividendes ; comble ou signale les trous de la source |
 | `controles.py` | Écarte les cotations et taux invraisemblables, tient le journal des anomalies |
 | `secours.py`, `controle_cours.py` | Secondes sources de cours : BCE, Kraken, Alpha Vantage, EODHD |
+| `maj.py` | Versions publiées sur GitHub : vérification, essai, échange du programme, ménage |
 | `securite.py` | Origine des requêtes, politique de contenu, fichiers servis, archives démesurées |
 | `composition.py`, `indices.py` | Ouvrent un ETF et retrouvent la composition de son indice |
 | `risque.py`, `calculs.py` | Volatilité, contributions au risque, corrélations, scénarios de baisse, frontière efficiente |
@@ -66,4 +67,7 @@ chiffrement du disque.
 
 * `code/tests` : plus de 300 tests unitaires, sur données fictives, sans accès réseau.
 * `code/outils/creer_executable.py` : exécutable Windows, compilé avec Nuitka.
-* `.github/workflows/mac.yml` : tests, puis fabrication de l'application Mac sur une machine GitHub.
+* `code/outils/publier_version.py` : pose l'étiquette d'une version. `.github/workflows/version.yml` lance alors les
+  tests, fabrique les paquets Windows et Mac sur les machines de GitHub et les publie.
+* `code/maj.py` : mise à jour intégrée. Le paquet doit venir de ce dépôt et correspondre à l'empreinte publiée ; la
+  nouvelle version est lancée sur une base jetable avant de remplacer l'ancienne, par simple renommage.

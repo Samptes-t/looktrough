@@ -1601,8 +1601,10 @@ async function dessinerBase() {
     '<div class="formulaire"><label class="large">Dossier <input id="dossier-sauv" value="' + echapper(s.dossier) + '"></label>' +
     '<button class="bouton" id="dossier-enregistrer">Changer de dossier</button></div>' +
     tableauTriable(col, s.sauvegardes, { cle: 'nom', sens: -1 }, 'compact') + '</div>' +
+    '<div class="carte" id="carte-maj"><p class="attente">Chargement…</p></div>' +
     '<div class="carte" id="carte-controles"><p class="attente">Chargement…</p></div>' +
     '<div class="carte" id="carte-controle-cours"><p class="attente">Chargement…</p></div>';
+  dessinerCarteMaj();
   dessinerControles();
   dessinerControleCours();
 

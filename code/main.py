@@ -127,6 +127,13 @@ def main():
         traceback.print_exc()
         signaler("ERREUR AU DEMARRAGE : %s" % e)
 
+    import maj
+    base.fermer()                       # sauvegarde de fermeture AVANT que la nouvelle version ouvre la base
+    try:
+        maj.relancer()                  # seulement apres une mise a jour
+    except OSError as e:
+        signaler("La mise à jour est installée. Rouvrez Looktrough depuis son icône. (%s)" % e)
+
 
 if __name__ == "__main__":
     main()

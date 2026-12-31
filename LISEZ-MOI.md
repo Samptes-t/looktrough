@@ -383,7 +383,14 @@ des périodes différentes sans le voir.
 
 ## 6. Partager le logiciel
 
-### À quelqu'un, sans lui donner le code (recommandé)
+### Avec les mises à jour (recommandé)
+
+Envoyez simplement ce lien : <https://github.com/Samptes-t/looktrough/releases/latest>. La personne
+télécharge `Looktrough-Windows.zip` (ou `Looktrough-Mac.zip`), l'extrait et lance `INSTALLER.bat`. Son Looktrough
+démarre vide, garde ses données dans sa propre session, et propose chaque nouvelle version en un clic.
+Aucun compte GitHub n'est nécessaire.
+
+### Par un fichier, sans donner le code
 
 Double-cliquez sur `code\outils\Creer_Executable.bat` (10 à 40 minutes). Il compile le
 logiciel en code machine et fabrique **`partage\Looktrough-a-envoyer.zip`** :

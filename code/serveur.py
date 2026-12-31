@@ -33,6 +33,7 @@ import controle_cours
 import controles
 import decouvrir
 import logos
+import maj
 import entreprises
 import fenetre
 import fondamentaux_lignes
@@ -47,6 +48,7 @@ import rapport
 import reseau
 import securite
 import watchlists
+from version import VERSION
 
 DOSSIER_WEB = chemins.DOSSIER_WEB
 TAILLE_MAX = 2 * 1024 * 1024  # 2 Mo de corps de requete au maximum...
@@ -548,6 +550,9 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 # Permet au lanceur de reconnaitre une instance deja ouverte
                 return self._json({"logiciel": chemins.NOM_LOGICIEL, "version": VERSION})
 
+            if chemin == "/api/maj":
+                return self._json(maj.etat(forcer=bool(parametres.get("forcer"))))
+
             if chemin.startswith("/api/entreprises/"):
                 ticker = (parametres.get("ticker") or [""])[0].strip().upper()
                 action = chemin.rsplit("/", 1)[1]
@@ -999,14 +1004,15 @@ class Gestionnaire(BaseHTTPRequestHandler):
         if chemin == "/api/base/sauvegarder":
             return {"fichier": base.sauvegarde_auto("manuelle")}
 
+        if chemin == "/api/maj/installer":
+            maj.installer(arreter)
+            return {"ok": True}
+
         if chemin == "/api/quitter":
             threading.Timer(0.3, arreter).start()
             return {"arret": True}
 
         return None
-
-
-VERSION = "2.0-phase1"
 
 
 def port_libre(prefere=None):
@@ -1181,6 +1187,8 @@ def demarrer(ouvrir_navigateur=True, port=None, application=False):
     elif ouvrir_navigateur:
         threading.Timer(1.0, lambda: webbrowser.open(adresse)).start()
     threading.Thread(target=_prechauffer, daemon=True).start()
+    if application:
+        maj.au_demarrage()              # efface les restes des versions precedentes
 
     try:
         serveur.serve_forever()

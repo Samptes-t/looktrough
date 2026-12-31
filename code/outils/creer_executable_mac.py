@@ -4,7 +4,7 @@ creer_executable_mac.py — Fabrique la version Mac PROTEGEE (Looktrough.app).
 
 S'execute SUR UN MAC : Nuitka ne sait pas fabriquer une application Mac depuis
 Windows. Sans Mac sous la main, c'est le service gratuit « GitHub Actions » qui
-le lance sur un Mac de GitHub (.github/workflows/mac.yml) : voir LISEZ-MOI-MAC.md.
+le lance sur un Mac de GitHub (.github/workflows/version.yml) : voir LISEZ-MOI-MAC.md.
 
 Comme la version Windows, Nuitka traduit le programme en C puis en code machine :
 l'application ne contient pas les sources .py. Resultat :
@@ -36,7 +36,8 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 CODE = os.path.dirname(ICI)
 RACINE = os.path.dirname(CODE)
 SORTIE = os.path.join(RACINE, "partage", "Looktrough-Mac.zip")
-VERSION = "2.0.0"
+sys.path.insert(0, CODE)
+from version import VERSION   # noqa: E402
 AUTEUR = "Samuel Perrier"
 
 
@@ -49,6 +50,7 @@ def compiler(atelier):
         "--macos-app-name=Looktrough", "--macos-app-version=" + VERSION, "--macos-app-icon=" + icone,
         "--include-data-dir=web=web", "--include-data-dir=mobile=mobile",
         "--include-data-files=../donnees/indices.json=donnees/indices.json",
+        "--include-data-files=../donnees/pays_societes.json=donnees/pays_societes.json",
         "--noinclude-data-files=web/papers.ico",
         "--python-flag=no_docstrings", "--python-flag=no_asserts",
         "--nofollow-import-to=tkinter,unittest,test,pydoc,idlelib",
@@ -89,7 +91,7 @@ def controler(app):
                 time.sleep(1)
         else:
             raise SystemExit("L'application ne repond pas.")
-        assert identite.get("logiciel") == "Looktrough", identite
+        assert identite.get("logiciel") == "Looktrough" and identite.get("version") == VERSION, identite
         with urllib.request.urlopen(base + "/api/patrimoine", timeout=60) as r:
             json.load(r)
         with urllib.request.urlopen(base + "/", timeout=10) as r:
@@ -125,6 +127,24 @@ def assembler(app):
     print("Fabrique : %s (%.1f Mo)" % (SORTIE, os.path.getsize(SORTIE) / 1048576.0))
 
 
+def controler_mise_a_jour():
+    """Rejoue l'echange d'une mise a jour sur ce Mac : le paquet publie remplace une copie installee."""
+    os.environ["LOOKTROUGH_DOSSIER"] = tempfile.mkdtemp(prefix="looktrough-maj-donnees-")
+    import maj
+    dossier = tempfile.mkdtemp(prefix="looktrough-applications-")
+    installee = os.path.join(dossier, "Looktrough.app")
+    with open(SORTIE, "rb") as f:
+        paquet = f.read()
+    shutil.copytree(maj.extraire(paquet, installee), installee, symlinks=True)      # l'ancienne version
+    nouveau = maj.extraire(paquet, installee)
+    maj.essayer(nouveau, VERSION)
+    ancien = maj.remplacer(installee, nouveau)
+    controler(installee)
+    maj.nettoyer(cible=installee)
+    assert not os.path.exists(ancien) and os.listdir(dossier) == ["Looktrough.app"], os.listdir(dossier)
+    print("Controle : mise a jour OK (essai, echange, redemarrage, menage)")
+
+
 if __name__ == "__main__":
     if sys.platform != "darwin":
         raise SystemExit("A lancer sur un Mac (ou par GitHub Actions) : voir LISEZ-MOI-MAC.md.")
@@ -132,3 +152,4 @@ if __name__ == "__main__":
     app = compiler(atelier)
     controler(app)
     assembler(app)
+    controler_mise_a_jour()

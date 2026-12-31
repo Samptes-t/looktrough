@@ -22,7 +22,15 @@ Il faut Microsoft Edge (fourni avec Windows) et une connexion Internet pour
 les cours. Rien d'autre a installer.
 
 Vos donnees restent sur votre ordinateur, dans %LOCALAPPDATA%\Looktrough.
-Elles ne sont envoyees a personne.
+Ce dossier est cree tout seul a la premiere ouverture. Elles ne sont envoyees
+a personne.
+
+MISES A JOUR
+Un bandeau apparait en haut du logiciel quand une nouvelle version existe :
+cliquez sur "Mettre a jour". Looktrough se ferme, se met a jour et se rouvre
+tout seul. Vos donnees sont sauvegardees avant, et ne sont pas modifiees.
+Pour cela, Looktrough demande a GitHub le numero de la derniere version : rien
+d'autre n'est envoye.
 
 Pour desinstaller : supprimez les raccourcis et le dossier
 %LOCALAPPDATA%\Programs\Looktrough.

@@ -1,0 +1,91 @@
+# Publication d'une version de Looktrough, sur les machines gratuites de GitHub.
+# Copie dans .github/workflows/ par code/outils/preparer_depot_mac.py.
+# Declenchement : une etiquette « v2.1.0 » (code/outils/publier_version.py). Les tests passent,
+# Windows est fabrique et publie ; Mac le rejoint quand GitHub a un Mac libre.
+# Bouton « Run workflow » : fabrique sans rien publier (resultat dans « Artifacts »).
+name: Publier une version
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read               # par defaut : lecture seule
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write          # creer la version publiee
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262          # v4
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065      # v5
+        with:
+          python-version: "3.13"
+
+      - name: L'etiquette et le numero du programme doivent etre les memes
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: test "$GITHUB_REF_NAME" = "v$(python -c 'import sys; sys.path.insert(0, "code"); import version; print(version.VERSION)')"
+
+      - name: Tests automatiques, sur Windows
+        run: python -X utf8 -m unittest discover -s code/tests
+
+      - name: Fabrication de Looktrough.exe
+        run: python -X utf8 code/outils/creer_executable.py
+
+      - name: Nom public du paquet
+        shell: bash
+        run: |
+          cp partage/Looktrough-a-envoyer.zip Looktrough-Windows.zip
+          python -X utf8 code/outils/publier_version.py --notes > notes.md
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        with:
+          name: Looktrough-Windows
+          path: Looktrough-Windows.zip
+          retention-days: 30
+
+      - name: Publication
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" Looktrough-Windows.zip --verify-tag --title "Looktrough ${GITHUB_REF_NAME#v}" --notes-file notes.md
+
+  mac:
+    needs: windows
+    runs-on: macos-15          # Mac a puce Apple (M1 et suivants)
+    timeout-minutes: 60
+    permissions:
+      contents: write          # ajouter le paquet Mac a la version publiee
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262          # v4
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065      # v5
+        with:
+          python-version: "3.13"
+
+      - name: Tests automatiques, sur macOS
+        run: python -m unittest discover -s code/tests
+
+      - name: Outils de fabrication (seulement sur ce Mac de GitHub)
+        run: python -m pip install nuitka ordered-set zstandard
+
+      - name: Fabrication, controle et essai de mise a jour de Looktrough.app
+        run: python code/outils/creer_executable_mac.py
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        with:
+          name: Looktrough-Mac
+          path: partage/Looktrough-Mac.zip
+          retention-days: 30
+
+      - name: Publication
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" partage/Looktrough-Mac.zip

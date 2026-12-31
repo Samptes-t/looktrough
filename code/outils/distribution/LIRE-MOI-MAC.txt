@@ -41,5 +41,10 @@ Vos donnees restent sur ce Mac, dans :
   ~/Library/Application Support/Looktrough
 (sauvegardes automatiques dans le sous-dossier "sauvegardes").
 
+Mises a jour : un bandeau apparait en haut du logiciel quand une nouvelle version
+existe. Cliquez sur "Mettre a jour" : Looktrough se ferme, se met a jour et se
+rouvre. Vos donnees sont sauvegardees avant. Looktrough doit etre dans le dossier
+Applications.
+
 Puces Apple (M1, M2, M3, M4...) : oui. Mac a processeur Intel : voir avec la
 personne qui vous a donne le logiciel.

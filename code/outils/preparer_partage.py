@@ -26,7 +26,7 @@ import zipfile
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SORTIE = os.path.join(RACINE, "partage", "Looktrough-SOURCES-ne-pas-envoyer.zip")
 
-FICHIERS_RACINE = ("INSTALLER_LOOKTROUGH.bat", "LANCER_LOOKTROUGH.bat", "LISEZ-MOI.md")
+FICHIERS_RACINE = ("INSTALLER_LOOKTROUGH.bat", "LANCER_LOOKTROUGH.bat", "LISEZ-MOI.md", "NOUVEAUTES.md")
 DOSSIERS = ("code", "donnees")
 
 # Jamais emballes, ou qu'ils soient
