@@ -959,6 +959,114 @@ function masquerBulle(boite) {
   boite.querySelectorAll('.point-graphe').forEach(function (p) { p.remove(); });
 }
 
+/* ===============================================================
+   Mesure d'une période au clic glissé : la zone choisie s'ombre et une
+   étiquette donne la performance entre ses deux dates. Commune au capital,
+   aux comparaisons et aux cours des sociétés. Chaque graphique fournit
+   ses dates triées (o.points), ses marges et o.mesurer(a, b), qui renvoie
+   { pct, lignes } entre deux rangs. Les bornes sont gardées en DATES : un
+   graphique redessiné (cours actualisés) retrouve sa sélection ; changer
+   de période (o.contexte) l'efface. Un simple clic ou Échap aussi.
+   =============================================================== */
+var SELECTIONS = {};      // clé du graphique -> { boite, o, contexte, de, a }
+var GLISSE = null;        // { cle, origine } pendant que le bouton est enfoncé
+
+function selectionGraphe(cle, boite, o) {
+  var S = SELECTIONS[cle];
+  if (!S || S.contexte !== o.contexte) S = SELECTIONS[cle] = { contexte: o.contexte, de: null, a: null };
+  S.boite = boite; S.o = o;
+  boite.classList.add('mesurable');
+  boite.addEventListener('mousedown', function (ev) {
+    if (ev.button !== 0 || o.points.length < 2) return;
+    ev.preventDefault();                       // sinon le glissé sélectionne le texte de la page
+    S.de = S.a = null;
+    GLISSE = { cle: cle, origine: o.points[rangSous(S, ev)] };
+    dessinerSelection(S);
+  });
+  dessinerSelection(S);
+}
+
+function rangSous(S, ev) {
+  var r = S.boite.querySelector('svg').getBoundingClientRect(), n = S.o.points.length;
+  var px = (ev.clientX - r.left) / r.width * 1000;
+  return Math.max(0, Math.min(n - 1, Math.round((px - S.o.gauche) / (1000 - S.o.gauche - S.o.droite) * (n - 1))));
+}
+
+/* Dernier point à cette date ou avant ; -1 si la date précède le graphique. */
+function rangDate(points, d) {
+  for (var i = points.length - 1; i >= 0; i--) if (points[i] <= d) return i;
+  return -1;
+}
+
+function dessinerSelection(S) {
+  var svg = S.boite.querySelector('svg');
+  S.boite.querySelectorAll('.zone-selection, .etiquette-selection').forEach(function (e) { e.remove(); });
+  if (S.de === null || !svg) return;
+  var a = rangDate(S.o.points, S.de), b = rangDate(S.o.points, S.a);
+  if (a < 0 || b <= a) return;
+  var m = S.o.mesurer(a, b), n = S.o.points.length, H = +svg.getAttribute('viewBox').split(/\s+/)[3];
+  function x(i) { return S.o.gauche + i / (n - 1) * (1000 - S.o.gauche - S.o.droite); }
+  var sens = vide(m.pct) ? 'neutre' : (m.pct >= 0 ? 'hausse' : 'baisse');
+  var zone = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  zone.setAttribute('class', 'zone-selection ' + sens);
+  zone.setAttribute('x', x(a)); zone.setAttribute('width', x(b) - x(a));
+  zone.setAttribute('y', S.o.haut); zone.setAttribute('height', H - S.o.haut - S.o.bas);
+  svg.insertBefore(zone, svg.firstChild);
+  var e = document.createElement('div');
+  e.className = 'etiquette-selection ' + sens;
+  e.innerHTML = '<b>' + (vide(m.pct) ? 'n.d.' : (m.pct >= 0 ? '+' : '') + nb(m.pct, 2) + ' %') + '</b>' +
+    m.lignes.filter(Boolean).map(function (l) { return '<span>' + l + '</span>'; }).join('');
+  S.boite.appendChild(e);
+  var rs = svg.getBoundingClientRect(), rb = S.boite.getBoundingClientRect();
+  var centre = rs.left - rb.left + (x(a) + x(b)) / 2000 * rs.width;
+  var gauche = Math.max(0, Math.min(rb.width - e.offsetWidth, centre - e.offsetWidth / 2)), larg = e.offsetWidth, ht = e.offsetHeight;
+  // En haut ou en bas du graphique : du côté où elle cache le moins les courbes
+  var hautPx = S.o.haut / H * rs.height + 4, basPx = (H - S.o.bas) / H * rs.height - ht - 4, caches = [0, 0];
+  svg.querySelectorAll('polyline').forEach(function (pl) {
+    (pl.getAttribute('points') || '').trim().split(/\s+/).forEach(function (p) {
+      var c = p.split(','), px = rs.left - rb.left + c[0] / 1000 * rs.width, py = c[1] / H * rs.height;
+      if (px < gauche || px > gauche + larg) return;
+      if (py < hautPx + ht) caches[0]++;
+      if (py > basPx) caches[1]++;
+    });
+  });
+  e.style.left = gauche + 'px';
+  e.style.top = (rs.top - rb.top + (caches[1] < caches[0] ? basPx : hautPx)) + 'px';
+}
+
+window.addEventListener('mousemove', function (ev) {
+  if (!GLISSE) return;
+  var S = SELECTIONS[GLISSE.cle];
+  if (!S.boite.isConnected || !(ev.buttons & 1)) { GLISSE = null; return; }   // bouton relâché hors de la fenêtre
+  var ici = S.o.points[rangSous(S, ev)], d = GLISSE.origine;
+  S.de = ici === d ? null : (ici < d ? ici : d);
+  S.a = ici === d ? null : (ici < d ? d : ici);
+  masquerBulle(S.boite);
+  dessinerSelection(S);
+});
+window.addEventListener('mouseup', function () { GLISSE = null; });
+document.addEventListener('keydown', function (ev) {
+  if (ev.key !== 'Escape') return;
+  GLISSE = null;
+  Object.keys(SELECTIONS).forEach(function (k) {
+    var S = SELECTIONS[k];
+    S.de = S.a = null;
+    if (S.boite.isConnected) dessinerSelection(S);
+  });
+});
+
+/* Variation entre deux rangs d'une série, en % ; null si une borne manque. */
+function variationEntre(serie, a, b) {
+  return !serie || vide(serie[a]) || vide(serie[b]) || !(serie[a] > 0) ? null : (serie[b] / serie[a] - 1) * 100;
+}
+
+/* Ligne « indice : +3,1 % · écart −2,0 pts » de l'étiquette. */
+function ligneEcart(nom, pct, pctRef) {
+  if (vide(pctRef)) return '';
+  return echapper(nom) + ' <i>' + (pctRef >= 0 ? '+' : '') + nb(pctRef, 2) + ' %</i>' +
+    (vide(pct) ? '' : ' · écart <i>' + (pct - pctRef >= 0 ? '+' : '') + nb(pct - pctRef, 2) + ' pts</i>');
+}
+
 /* Copie d'essai (Looktrough.exe avec ESSAI.txt à côté) : bandeau permanent, pour ne jamais la
    confondre avec le vrai logiciel. */
 (function () {

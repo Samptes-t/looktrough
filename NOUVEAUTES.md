@@ -2,6 +2,11 @@
 
 Chaque section est affichée dans le logiciel quand la version correspondante est proposée.
 
+## 2.3.0
+- Graphiques du patrimoine, des enveloppes et des entreprises : cliquez et glissez pour mesurer une période. La zone s'ombre et une étiquette donne la performance (hors versements pour votre patrimoine), avec l'écart à l'indice comparé. Un simple clic ou Échap l'efface.
+- Comparaison d'une enveloppe à un indice : si l'enveloppe est plus récente que la période, le graphique démarre à son premier ordre et l'indice part de 100 à la même date.
+- Tableau des positions : « Var. totale » est plus visible, avec le gain ou la perte en euros.
+
 ## 2.2.1
 - Recherche d'un titre : la liste des résultats défile à la molette, au pavé tactile ou au doigt.
 

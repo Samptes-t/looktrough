@@ -611,7 +611,7 @@ function dessinerCapital() {
                    (R ? '<span class="cle-apports">' + echapper(S.libelle) + ' (ETF ' + echapper(S.ticker) + ', dividendes réinvestis)</span>' : '')
                  : (F.versementsReels ? '<span class="cle-total">Valeur (titres + espèces non investies' + (F.dividendesDus > 0.005 ? ' + dividendes à recevoir ' + euros(F.dividendesDus, 2) : '') + ')</span><span class="cle-apports">Versements nets cumulés</span>'
                                       : '<span class="cle-total">Valeur</span><span class="cle-apports">Apports nets cumulés</span>'))) +
-    '<span class="aide" id="lecture-capital">Survolez la courbe pour lire une date.</span></div>' +
+    '<span class="aide" id="lecture-capital">Survolez la courbe pour lire une date ; cliquez et glissez pour mesurer une période.</span></div>' +
     '<p class="aide">' + echapper(H.note) + (F.versementsReels && !vueBase ? ' ' + echapper(H.note_versements || '') : '') + ' Départ : ' + Object.keys(H.departs).map(function (c) {
       return echapper(c) + ' le ' + echapper(H.departs[c]); }).join(', ') + '. Calculé le ' + echapper(H.calcule_le || '') +
     (H.lacunes && H.lacunes.length ? ' · <span class="texte-orange">Cours manquants : ' + echapper(H.lacunes.join(', ')) + '</span>' : '') + '</p>' +
@@ -619,6 +619,18 @@ function dessinerCapital() {
   zone.innerHTML = h;
   if (q('#preuve-capital')) brancherAller(q('#preuve-capital'));
   brancherLectureCapital(F, vueGain ? G : null, vueBase ? B : null, R, S);
+  // Clic glissé : performance hors versements (TWR) dans toutes les vues, et gain en euros
+  selectionGraphe('capital', q('#conteneur-capital'), {
+    contexte: etat.periodeCapital, points: F.dates, gauche: 70, droite: 12, haut: 14, bas: 26,
+    mesurer: function (a, b) {
+      var pct = variationEntre(B, a, b), connu = !vide(F.total[a]) && !vide(F.total[b]);
+      var eur = connu ? F.total[b] - F.apports[b] - F.total[a] + F.apports[a] : null;
+      function jour(d) { return String(d).indexOf('T') < 0 ? dateCourte(d) : libelleDate(d); }
+      return { pct: pct, lignes: [echapper(jour(F.dates[a]) + ' → ' + jour(F.dates[b])),
+        connu ? 'gain <i>' + (eur >= 0 ? '+' : '') + nb(eur, 2) + ' €</i>, hors versements' : 'hors versements',
+        S ? ligneEcart(S.libelle, pct, variationEntre(R, a, b)) : ''] };
+    }
+  });
   qq('#ref-capital button').forEach(function (b) {
     b.addEventListener('click', function () {
       etat.referenceCapital = b.dataset.ref;
@@ -991,7 +1003,8 @@ function tableauPositions(P) {
       rendu: function (l) { return l.est_especes ? '—' : celluleVariation(l); } },
     { cle: 'pv_latente_pct', titre: 'Var. totale', num: true, aide: 'Plus-value latente depuis le prix de revient (PRU)',
       rendu: function (l) { return l.est_especes ? '—' : (vide(l.pv_latente_pct) ? nd('Prix de revient inconnu') :
-        '<span title="' + echapper(nb(l.pv_latente, 2) + ' € latents') + '">' + signeNd(l.pv_latente_pct, 1) + '</span>'); } },
+        '<span class="var-totale ' + (l.pv_latente_pct >= 0 ? 'hausse' : 'baisse') + '"><b>' + (l.pv_latente_pct >= 0 ? '+' : '') + nb(l.pv_latente_pct, 1) + ' %</b>' +
+        (vide(l.pv_latente) ? '' : '<small>' + (l.pv_latente >= 0 ? '+' : '') + nb(l.pv_latente, 0) + ' €</small>') + '</span>'); } },
     { cle: tous ? 'poids_global' : 'poids_compte', titre: tous ? 'Poids' : 'Poids env.', num: true,
       aide: tous ? 'Poids dans le capital' : 'Poids dans l\'enveloppe', rendu: function (l) { return pctNd(tous ? l.poids_global : l.poids_compte, 1); } },
     { cle: 'courbe', titre: '1 an', num: true, aide: 'Clôtures ajustées des dividendes, 365 derniers jours (Yahoo)',

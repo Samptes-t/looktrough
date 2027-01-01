@@ -1187,6 +1187,29 @@ table.watchlist td { vertical-align: middle; }
   border: 2px solid var(--carte); box-shadow: 0 0 0 1px rgba(0, 0, 0, .15); pointer-events: none; }
 :root[data-theme="sombre"] .bulle-graphe { box-shadow: 0 6px 18px rgba(0, 0, 0, .5); }
 
+/* Mesure d'une période au clic glissé */
+.mesurable { cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.zone-selection { fill: currentColor; fill-opacity: .12; }
+.zone-selection.hausse { fill: var(--vert); fill-opacity: .2; }
+.zone-selection.baisse { fill: var(--rouge); fill-opacity: .2; }
+.etiquette-selection { position: absolute; z-index: 7; pointer-events: none; text-align: center; white-space: nowrap;
+  background: var(--carte); color: var(--texte); border: 1px solid var(--bord-fort); border-radius: 10px;
+  padding: .35rem .7rem; font-size: .78rem; line-height: 1.4; box-shadow: 0 6px 18px rgba(10, 20, 40, .18); font-variant-numeric: tabular-nums; }
+.etiquette-selection b { display: block; font-size: 1.15rem; font-weight: 750; }
+.etiquette-selection span { display: block; color: var(--texte-doux); }
+.etiquette-selection i { font-style: normal; font-weight: 650; color: var(--texte); }
+.etiquette-selection.hausse { border-color: var(--vert); }
+.etiquette-selection.baisse { border-color: var(--rouge); }
+.etiquette-selection.hausse b { color: var(--vert); }
+.etiquette-selection.baisse b { color: var(--rouge); }
+
+/* « Var. totale » des positions : le chiffre le plus visible de la ligne */
+.var-totale { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.var-totale b { font-size: 1.12em; font-weight: 750; }
+.var-totale small { color: var(--texte-doux); font-size: .84em; }
+.var-totale.hausse b { color: var(--vert); }
+.var-totale.baisse b { color: var(--rouge); }
+
 .entree-sous { animation: entree .28s ease-out both; }
 
 /* Contrôle du calcul « Valeur et versements » */

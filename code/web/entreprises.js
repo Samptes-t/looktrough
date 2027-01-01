@@ -521,9 +521,20 @@ function dessinerCours() {
       seconde ? [{ valeurs: seconde, couleur: 'var(--orange)', nom: ENT.coursComparaison.ticker, pointille: true }] : []),
       etiquettes, base100 ? 100 : null, 'ent-lecture-cours') +
     '<p class="aide" id="ent-lecture-cours">' + (base100 ? 'Base 100 au début de la période. ' : 'Cours en ' + echapper(C.devise || '') + '. ') +
-    'Cours de clôture cotés (hors dividendes), Yahoo Finance, différés.</p>';
+    'Cours de clôture cotés (hors dividendes), Yahoo Finance, différés. Cliquez et glissez pour mesurer une période.</p>';
   brancherLecture(zone, etiquettes, [{ valeurs: principale, nom: C.ticker }].concat(seconde ? [{ valeurs: seconde, nom: ENT.coursComparaison.ticker }] : []),
                   'ent-lecture-cours', base100 ? '' : ' ' + (C.devise || ''));
+  selectionGraphe('cours', q('.conteneur-graphe', zone), {
+    contexte: C.ticker + '|' + ENT.periode, points: C.temps, gauche: 56, droite: 12, haut: 12, bas: 26,
+    mesurer: function (a, b) {
+      var pct = variationEntre(C.prix, a, b);
+      function jour(i) { return C.intraday ? etiquettes[i] : dateCourte(etiquettes[i]); }
+      function cours(v) { return nb(v, v < 1 ? 4 : 2); }
+      return { pct: pct, lignes: [echapper(jour(a) + ' → ' + jour(b)),
+        cours(C.prix[a]) + ' → ' + cours(C.prix[b]) + ' ' + echapper(C.devise || ''),
+        seconde ? ligneEcart(ENT.coursComparaison.ticker, pct, variationEntre(seconde, a, b)) : ''] };
+    }
+  });
 }
 
 /* Courbe(s) SVG générique(s) : series = [{valeurs, couleur, nom, pointille}] */

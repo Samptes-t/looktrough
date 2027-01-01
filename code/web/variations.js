@@ -322,6 +322,13 @@ function dessinerComparaisonVariations() {
     : (per.jours ? new Date(new Date(fin + 'T12:00:00Z').getTime() - per.jours * 864e5).toISOString().slice(0, 10) : '');
   var debut = 0;
   while (debut < n - 1 && V.dates[debut] <= seuil) debut++;
+  // Une enveloppe plus jeune que la période : tout part de son premier ordre, indice compris.
+  // Sinon l'indice valait 100 des mois avant elle et les deux courbes ne se comparaient pas.
+  function sansValeur(i) { return C.comptes.every(function (c) { return vide((c === 'capital' ? V.capital : V.comptes[c]).pct[i]); }); }
+  var demande = debut, premier = 0;
+  while (premier < n - 1 && sansValeur(premier)) premier++;
+  debut = Math.max(debut, premier);
+  var raccourci = debut > demande ? V.dates[debut] : null;
   var axe = [veilleIso(V.dates[debut])].concat(V.dates.slice(debut));
 
   // Page d'une enveloppe : son propre choix de référence, « Mon capital » compris (pas un indice,
@@ -377,7 +384,8 @@ function dessinerComparaisonVariations() {
       }
       return ligne + '</tr>';
     }).join('') + '</tbody></table>' +
-    '<p class="aide" id="lecture-comparaison">Survolez le graphique pour lire une date.' +
+    '<p class="aide" id="lecture-comparaison">Survolez le graphique pour lire une date ; cliquez et glissez pour mesurer une période.' +
+    (raccourci ? ' Départ le <b>' + echapper(dateFr(raccourci)) + '</b>, premier ordre de l\'enveloppe : l\'indice part de 100 à la même date.' : '') +
     (refChoisie && !S ? ' Chargement de l\'indice…' : '') +
     (S && S.erreur ? ' <span class="texte-orange">Indice indisponible : ' + echapper(S.erreur) + '</span>' : '') + '</p>';
   zone.innerHTML = h;
@@ -472,4 +480,15 @@ function brancherComparaisonIndices(zone, axe, series, ref) {
   }
   boite.addEventListener('mousemove', lire);
   boite.addEventListener('touchmove', lire, { passive: true });
+  selectionGraphe('comparaison', boite, {
+    contexte: etat.comparaisonVar.comptes.join(',') + '|' + etat.periodeComparaison, points: axe, gauche: 52, droite: 10, haut: 12, bas: 24,
+    mesurer: function (a, b) {
+      var pct = variationEntre(series[0].niveaux, a, b), pctRef = ref ? variationEntre(ref.niveaux, a, b) : null;
+      return { pct: pct, lignes: [echapper((series.length > 1 ? series[0].libelle + ' · ' : '') + dateFr(axe[a]) + ' → ' + dateFr(axe[b]))]
+        .concat(series.slice(1).map(function (s) {
+          var v = variationEntre(s.niveaux, a, b);
+          return echapper(s.libelle) + ' <i>' + (vide(v) ? 'n.d.' : (v >= 0 ? '+' : '') + nb(v, 2) + ' %') + '</i>'; }))
+        .concat([ref ? ligneEcart(ref.libelle, pct, pctRef) : '']) };
+    }
+  });
 }
